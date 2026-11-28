@@ -145,4 +145,12 @@ class PresetLibraryAndSynthTest {
             assertTrue("Bass $bp C2 too short", c2.size > 2000)
         }
     }
+
+    @Test
+    fun autoUpdaterVersionComparisonWorks() {
+        assertTrue(com.cowdrums.update.AndroidAppUpdater.isNewerVersion("v1.1.12", "1.1.0"))
+        assertTrue(com.cowdrums.update.AndroidAppUpdater.isNewerVersion("1.2.0", "1.1.99"))
+        assertTrue(!com.cowdrums.update.AndroidAppUpdater.isNewerVersion("v1.1.0", "1.1.0"))
+        assertTrue(!com.cowdrums.update.AndroidAppUpdater.isNewerVersion("1.0.9", "1.1.0"))
+    }
 }

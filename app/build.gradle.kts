@@ -5,6 +5,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
+val appVersionName: String = (findProperty("appVersionName") as? String)?.takeIf { it.isNotBlank() } ?: "1.1.0"
+val appVersionCode: Int = (findProperty("appVersionCode") as? String)?.toIntOrNull() ?: 10100
+
 android {
     namespace = "com.cowdrums"
     compileSdk = 35
@@ -13,12 +16,24 @@ android {
         applicationId = "com.cowdrums"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    signingConfigs {
+        getByName("debug") {
+            val ks = file("cowdrums-debug.keystore")
+            if (ks.exists()) {
+                storeFile = ks
+                storePassword = "android"
+                keyAlias = "cowdrums"
+                keyPassword = "android"
+            }
         }
     }
 
@@ -29,6 +44,10 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            signingConfig = signingConfigs.getByName("debug")
+        }
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 
@@ -43,6 +62,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {

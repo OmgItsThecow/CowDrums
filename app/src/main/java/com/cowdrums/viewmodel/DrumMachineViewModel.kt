@@ -30,7 +30,10 @@ import com.cowdrums.model.SoundSource
 import com.cowdrums.model.StepPattern
 import com.cowdrums.model.StepVelocity
 import com.cowdrums.model.TimeSignature
+import com.cowdrums.update.AndroidAppUpdater
+import com.cowdrums.update.ReleaseUpdateInfo
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -71,6 +74,14 @@ data class DrumMachineUiState(
     val bleMidiDevices: List<MidiDeviceEntry> = emptyList(),
     val isScanningBleMidi: Boolean = false,
     val lastMidiActivity: String? = null,
+    val currentVersion: String = AndroidAppUpdater.currentVersion,
+    val availableUpdate: ReleaseUpdateInfo? = null,
+    val showUpdateDialog: Boolean = false,
+    val isCheckingUpdate: Boolean = false,
+    val isDownloadingUpdate: Boolean = false,
+    val updateDownloadProgress: Float = 0f,
+    val updateDownloadDetail: String? = null,
+    val autoCheckUpdates: Boolean = true,
     val songMode: Boolean = false,
     val songSections: List<SongSection> = emptyList(),
     val activeSongSectionIndex: Int = 0,
@@ -120,6 +131,8 @@ class DrumMachineViewModel(application: Application) : AndroidViewModel(applicat
     init {
         val defaultKit = BuiltInKit.ROOM
         val defaultBass = BassPreset.ACOUSTIC_BASS
+        val autoCheck = AndroidAppUpdater.isAutoCheckEnabled(application.applicationContext)
+        _uiState.update { it.copy(autoCheckUpdates = autoCheck) }
         audioEngine.setMixerState(_uiState.value.mixer)
         audioEngine.setPadChokeGroups(_uiState.value.padConfigs.mapValues { it.value.chokeGroup })
         audioEngine.setBassVolume(_uiState.value.bassVolume)
@@ -149,6 +162,11 @@ class DrumMachineViewModel(application: Application) : AndroidViewModel(applicat
                 )
             }
             pushSequencerSnapshot(_uiState.value)
+
+            if (autoCheck) {
+                delay(2000L)
+                checkForUpdates(manual = false)
+            }
         }
     }
 
@@ -1024,6 +1042,135 @@ class DrumMachineViewModel(application: Application) : AndroidViewModel(applicat
             triggerBassNote(note)
         }
         _uiState.update { it.copy(lastMidiActivity = activity) }
+    }
+
+    // ==================== AUTO-UPDATER ====================
+
+    fun checkForUpdates(manual: Boolean = true) {
+        if (_uiState.value.isCheckingUpdate) return
+        val ctx = getApplication<Application>().applicationContext
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isCheckingUpdate = true,
+                    statusMessage = if (manual) "Checking for CowDrums updates..." else it.statusMessage
+                )
+            }
+            val result = withContext(Dispatchers.IO) {
+                AndroidAppUpdater.checkForUpdate(ctx, includeSkipped = manual)
+            }
+            result.onSuccess { info ->
+                if (info != null) {
+                    _uiState.update {
+                        it.copy(
+                            isCheckingUpdate = false,
+                            availableUpdate = info,
+                            showUpdateDialog = true
+                        )
+                    }
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            isCheckingUpdate = false,
+                            statusMessage = if (manual) "CowDrums v${AndroidAppUpdater.currentVersion} is up to date!" else it.statusMessage
+                        )
+                    }
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isCheckingUpdate = false,
+                        statusMessage = if (manual) "Update check failed: ${err.message ?: "offline"}" else it.statusMessage
+                    )
+                }
+            }
+        }
+    }
+
+    fun downloadAndInstallUpdate() {
+        val info = _uiState.value.availableUpdate ?: return
+        val ctx = getApplication<Application>().applicationContext
+        if (info.downloadUrl == null) {
+            AndroidAppUpdater.openReleasePage(ctx, info.htmlUrl)
+            _uiState.update { it.copy(showUpdateDialog = false) }
+            return
+        }
+        if (_uiState.value.isDownloadingUpdate) return
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isDownloadingUpdate = true,
+                    updateDownloadProgress = 0f,
+                    updateDownloadDetail = "Connecting to GitHub Releases..."
+                )
+            }
+            val dlResult = withContext(Dispatchers.IO) {
+                AndroidAppUpdater.downloadApk(ctx, info) { downloaded, total ->
+                    val pct = if (total > 0) (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
+                    val dlMb = downloaded / (1024.0 * 1024.0)
+                    val totMb = total / (1024.0 * 1024.0)
+                    val detail = if (total > 0) {
+                        "Downloading ${(pct * 100).toInt()}% (${"%.1f".format(dlMb)} / ${"%.1f".format(totMb)} MB)"
+                    } else {
+                        "Downloading ${"%.1f".format(dlMb)} MB..."
+                    }
+                    _uiState.update {
+                        it.copy(
+                            updateDownloadProgress = pct,
+                            updateDownloadDetail = detail
+                        )
+                    }
+                }
+            }
+            dlResult.onSuccess { apkFile ->
+                val installRes = AndroidAppUpdater.installDownloadedApk(ctx, apkFile)
+                _uiState.update {
+                    it.copy(
+                        isDownloadingUpdate = false,
+                        showUpdateDialog = false,
+                        statusMessage = installRes.fold(
+                            onSuccess = { msg -> msg },
+                            onFailure = { err -> "Could not launch installer: ${err.message}" }
+                        )
+                    )
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isDownloadingUpdate = false,
+                        statusMessage = "APK download failed: ${err.message}"
+                    )
+                }
+            }
+        }
+    }
+
+    fun setAutoCheckUpdates(enabled: Boolean) {
+        val ctx = getApplication<Application>().applicationContext
+        AndroidAppUpdater.setAutoCheckEnabled(ctx, enabled)
+        _uiState.update { it.copy(autoCheckUpdates = enabled) }
+    }
+
+    fun skipAvailableUpdate() {
+        val ctx = getApplication<Application>().applicationContext
+        val ver = _uiState.value.availableUpdate?.version
+        AndroidAppUpdater.setSkippedVersion(ctx, ver)
+        _uiState.update {
+            it.copy(
+                showUpdateDialog = false,
+                statusMessage = if (ver != null) "Skipped update v$ver" else null
+            )
+        }
+    }
+
+    fun dismissUpdateDialog() {
+        _uiState.update { it.copy(showUpdateDialog = false) }
+    }
+
+    fun openReleasePage() {
+        val ctx = getApplication<Application>().applicationContext
+        val url = _uiState.value.availableUpdate?.htmlUrl ?: AndroidAppUpdater.RELEASES_PAGE_URL
+        AndroidAppUpdater.openReleasePage(ctx, url)
     }
 
     fun clearStatusMessage() {

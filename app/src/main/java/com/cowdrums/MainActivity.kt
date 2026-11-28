@@ -57,6 +57,7 @@ import com.cowdrums.model.DrumInstrument
 import com.cowdrums.ui.components.KitSoundFontSheet
 import com.cowdrums.ui.components.MidiBluetoothDialog
 import com.cowdrums.ui.components.TransportBar
+import com.cowdrums.ui.components.UpdateDialog
 import com.cowdrums.ui.screens.BassScreen
 import com.cowdrums.ui.screens.MixerScreen
 import com.cowdrums.ui.screens.PerformScreen
@@ -199,7 +200,8 @@ fun CowDrumsApp(vm: DrumMachineViewModel = viewModel()) {
                         val slug = state.activePreset.name.replace(Regex("[^a-zA-Z0-9_-]"), "_")
                         midiExportLauncher.launch("${slug}_${state.bpm}bpm.mid")
                     },
-                    onImportSf2 = { sf2PickerLauncher.launch(arrayOf("*/*")) }
+                    onImportSf2 = { sf2PickerLauncher.launch(arrayOf("*/*")) },
+                    onCheckUpdates = { vm.checkForUpdates(manual = true) }
                 )
 
                 // Signature SF Drum Machine compact top icon mode strip (orange filled square for active mode!)
@@ -352,6 +354,23 @@ fun CowDrumsApp(vm: DrumMachineViewModel = viewModel()) {
                 vm.stopBluetoothMidiScan()
                 showMidiDialog = false
             }
+        )
+    }
+
+    val updateInfo = state.availableUpdate
+    if (state.showUpdateDialog && updateInfo != null) {
+        UpdateDialog(
+            currentVersion = state.currentVersion,
+            updateInfo = updateInfo,
+            isDownloading = state.isDownloadingUpdate,
+            downloadProgress = state.updateDownloadProgress,
+            downloadDetail = state.updateDownloadDetail,
+            autoCheckEnabled = state.autoCheckUpdates,
+            onToggleAutoCheck = vm::setAutoCheckUpdates,
+            onDownloadAndInstall = vm::downloadAndInstallUpdate,
+            onSkipVersion = vm::skipAvailableUpdate,
+            onOpenReleasePage = vm::openReleasePage,
+            onDismiss = vm::dismissUpdateDialog
         )
     }
 }

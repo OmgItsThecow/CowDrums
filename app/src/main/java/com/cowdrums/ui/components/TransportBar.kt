@@ -75,11 +75,13 @@ fun TransportBar(
     mixerOpen: Boolean,
     onExportWav: () -> Unit,
     onExportMidi: () -> Unit,
-    onImportSf2: () -> Unit
+    onImportSf2: () -> Unit,
+    onCheckUpdates: () -> Unit
 ) {
     var showBpmDialog by remember { mutableStateOf(false) }
     var showOverflowMenu by remember { mutableStateOf(false) }
     val hasMidiConnected = state.connectedMidiDevices.isNotEmpty()
+    val hasUpdate = state.availableUpdate != null
 
     Surface(
         color = CowColors.SurfacePanel,
@@ -207,13 +209,13 @@ fun TransportBar(
                     )
                 }
 
-                // Overflow Menu (Bluetooth MIDI, Export WAV, Export MIDI, Load SF2)
+                // Overflow Menu (Check Updates, Bluetooth MIDI, Export WAV, Export MIDI, Load SF2)
                 Box {
                     IconButton(onClick = { showOverflowMenu = true }, modifier = Modifier.size(34.dp)) {
                         Icon(
                             imageVector = Icons.Default.MoreVert,
                             contentDescription = "More",
-                            tint = CowColors.TextPrimary,
+                            tint = if (hasUpdate) CowColors.AccentOrange else CowColors.TextPrimary,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -222,6 +224,20 @@ fun TransportBar(
                         onDismissRequest = { showOverflowMenu = false },
                         containerColor = CowColors.SurfaceElevated
                     ) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = if (hasUpdate) "Update Available (v${state.availableUpdate?.version})"
+                                    else "Check for Updates (v${state.currentVersion})",
+                                    color = if (hasUpdate) CowColors.AccentOrange else CowColors.TextPrimary,
+                                    fontWeight = if (hasUpdate) FontWeight.Bold else FontWeight.Normal
+                                )
+                            },
+                            onClick = {
+                                showOverflowMenu = false
+                                onCheckUpdates()
+                            }
+                        )
                         DropdownMenuItem(
                             text = { Text("Bluetooth & USB MIDI", color = CowColors.AccentOrange, fontWeight = FontWeight.SemiBold) },
                             onClick = {
