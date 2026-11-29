@@ -153,4 +153,28 @@ class PresetLibraryAndSynthTest {
         assertTrue(!com.cowdrums.update.AndroidAppUpdater.isNewerVersion("v1.1.0", "1.1.0"))
         assertTrue(!com.cowdrums.update.AndroidAppUpdater.isNewerVersion("1.0.9", "1.1.0"))
     }
+
+    @Test
+    fun bleMidiPacketParserDecodesSmcPadPackets() {
+        val hits = mutableListOf<Triple<Int, Int, Int>>()
+        val parser = com.cowdrums.audio.BleMidiPacketParser { ch, note, vel ->
+            hits.add(Triple(ch, note, (vel * 127f).toInt()))
+        }
+        // Single Note-On: Header 0x80, TS 0x81, NoteOn Ch10 (0x99), Kick 36 (0x24), Vel 110 (0x6E)
+        parser.parsePacket(byteArrayOf(0x80.toByte(), 0x81.toByte(), 0x99.toByte(), 0x24, 0x6E))
+        assertEquals(1, hits.size)
+        assertEquals(9, hits[0].first)
+        assertEquals(36, hits[0].second)
+
+        // Running-status chord + Note-Off (vel=0) in one BLE packet (Snare 38 + CHH 42 + NoteOff 36)
+        hits.clear()
+        parser.parsePacket(byteArrayOf(
+            0x80.toByte(), 0x82.toByte(), 0x26, 0x64,
+            0x83.toByte(), 0x2A, 0x50,
+            0x84.toByte(), 0x24, 0x00
+        ))
+        assertEquals(2, hits.size)
+        assertEquals(38, hits[0].second)
+        assertEquals(42, hits[1].second)
+    }
 }

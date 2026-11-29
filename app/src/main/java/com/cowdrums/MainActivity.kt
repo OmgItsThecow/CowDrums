@@ -347,12 +347,15 @@ fun CowDrumsApp(vm: DrumMachineViewModel = viewModel()) {
             connectedDevices = state.connectedMidiDevices,
             bleDevices = state.bleMidiDevices,
             isScanning = state.isScanningBleMidi,
+            showAllBleDevices = state.showAllBleDevices,
             lastMidiActivity = state.lastMidiActivity,
             onScanBluetooth = ::requestBluetoothMidiScan,
             onStopScan = vm::stopBluetoothMidiScan,
+            onToggleShowAllBle = vm::setShowAllBleDevices,
             onRefreshUsb = vm::refreshMidiDevices,
             onConnectBleDevice = vm::connectBluetoothMidiDevice,
             onDisconnectDevice = vm::disconnectMidiDevice,
+            onApplySmcPadMap = vm::applySmcPadMidiMap,
             onDismiss = {
                 vm.stopBluetoothMidiScan()
                 showMidiDialog = false

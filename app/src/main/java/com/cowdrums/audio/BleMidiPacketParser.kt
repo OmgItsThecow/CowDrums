@@ -1,0 +1,105 @@
+package com.cowdrums.audio
+
+/**
+ * Spec-compliant Apple / MMA Bluetooth Low Energy (BLE) MIDI 1.0 packet decoder.
+ * Decodes GATT notifications from characteristic 7772E5DB-3868-4112-A1A9-F2669D106BF3
+ * under BLE MIDI service 03B80E5A-EDE8-4B33-A751-6CE34EC4C700 (used by M-VAVE SMC-PAD,
+ * Sinco/Cuvave, WIDI, Korg microKEY Air, Akai, Roland, Yamaha MD-BT01, etc.).
+ */
+class BleMidiPacketParser(
+    private val onNoteOn: (channel: Int, note: Int, velocity: Float) -> Unit
+) {
+    private var runningStatus = 0
+    private var inSysEx = false
+
+    fun reset() {
+        runningStatus = 0
+        inSysEx = false
+    }
+
+    /**
+     * Parses a single BLE-MIDI GATT notification payload.
+     * Byte 0 is the BLE-MIDI header (bit7=1, bit6=0, bits0..5=timestampHigh).
+     */
+    fun parsePacket(packet: ByteArray) {
+        if (packet.size < 2) return
+        val header = packet[0].toInt() and 0xFF
+        if ((header and 0x80) == 0) return
+
+        var i = 1
+        val n = packet.size
+        while (i < n) {
+            val b = packet[i].toInt() and 0xFF
+
+            if (inSysEx) {
+                if (b == 0xF7) {
+                    inSysEx = false
+                }
+                i++
+                continue
+            }
+
+            // A byte with bit 7 set here is either a BLE-MIDI timestamp byte
+            // (followed by either a MIDI status byte >= 0x80 OR running-status data byte < 0x80)
+            if ((b and 0x80) != 0) {
+                // Consume timestamp byte
+                i++
+                if (i >= n) break
+                val next = packet[i].toInt() and 0xFF
+                if ((next and 0x80) != 0) {
+                    // Explicit MIDI status byte follows timestamp
+                    val status = next
+                    i++
+                    if (status >= 0xF8) {
+                        // System Real-Time (1 byte, does NOT alter runningStatus)
+                        continue
+                    }
+                    if (status == 0xF0) {
+                        inSysEx = true
+                        runningStatus = 0
+                        continue
+                    }
+                    if (status == 0xF7) {
+                        inSysEx = false
+                        continue
+                    }
+                    if (status in 0xF1..0xF6) {
+                        runningStatus = 0
+                        when (status) {
+                            0xF1, 0xF3 -> i += 1
+                            0xF2 -> i += 2
+                        }
+                        continue
+                    }
+                    runningStatus = status
+                }
+                // Else: data byte follows timestamp -> runningStatus applies!
+            }
+
+            // Now read data bytes for runningStatus
+            val statusType = runningStatus and 0xF0
+            val channel = runningStatus and 0x0F
+            when (statusType) {
+                0x90 -> { // Note On (2 data bytes)
+                    if (i + 1 >= n) break
+                    val note = packet[i].toInt() and 0x7F
+                    val vel = packet[i + 1].toInt() and 0x7F
+                    i += 2
+                    if (vel > 0) {
+                        onNoteOn(channel, note, (vel / 127f).coerceIn(0.05f, 1.0f))
+                    }
+                }
+                0x80, 0xA0, 0xB0, 0xE0 -> { // 2 data bytes
+                    if (i + 1 >= n) break
+                    i += 2
+                }
+                0xC0, 0xD0 -> { // 1 data byte
+                    i += 1
+                }
+                else -> {
+                    i++
+                }
+            }
+        }
+    }
+}

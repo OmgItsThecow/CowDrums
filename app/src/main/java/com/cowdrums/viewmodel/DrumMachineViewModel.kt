@@ -73,6 +73,7 @@ data class DrumMachineUiState(
     val connectedMidiDevices: List<MidiDeviceEntry> = emptyList(),
     val bleMidiDevices: List<MidiDeviceEntry> = emptyList(),
     val isScanningBleMidi: Boolean = false,
+    val showAllBleDevices: Boolean = false,
     val lastMidiActivity: String? = null,
     val currentVersion: String = AndroidAppUpdater.currentVersion,
     val availableUpdate: ReleaseUpdateInfo? = null,
@@ -1030,6 +1031,40 @@ class DrumMachineViewModel(application: Application) : AndroidViewModel(applicat
     fun startBluetoothMidiScan() = midiBluetoothManager.startBluetoothMidiScan()
 
     fun stopBluetoothMidiScan() = midiBluetoothManager.stopBluetoothMidiScan()
+
+    fun setShowAllBleDevices(showAll: Boolean) {
+        _uiState.update { it.copy(showAllBleDevices = showAll) }
+        midiBluetoothManager.setShowAllBleDevices(showAll)
+    }
+
+    fun applySmcPadMidiMap() {
+        // M-VAVE SMC-PAD Bank A default 16-pad GM drum layout (notes 36..51)
+        val smcMap = mapOf(
+            DrumInstrument.KICK to 36,
+            DrumInstrument.RIM to 37,
+            DrumInstrument.SNARE to 38,
+            DrumInstrument.CLAP to 39,
+            DrumInstrument.CHH to 42,
+            DrumInstrument.LOW_TOM to 45,
+            DrumInstrument.OHH to 46,
+            DrumInstrument.MID_TOM to 47,
+            DrumInstrument.CRASH to 49,
+            DrumInstrument.HIGH_TOM to 50,
+            DrumInstrument.RIDE to 51,
+            DrumInstrument.PERC to 44 // Pad 9 (or fallback 56 cowbell still triggers via alias!)
+        )
+        _uiState.update { s ->
+            val updated = s.padConfigs.toMutableMap()
+            for ((inst, note) in smcMap) {
+                val existing = updated[inst] ?: PadConfig(chokeGroup = inst.chokeGroup, midiInputNote = inst.gmNote)
+                updated[inst] = existing.copy(midiInputNote = note)
+            }
+            s.copy(
+                padConfigs = updated,
+                statusMessage = "Applied M-VAVE SMC-PAD pad map (notes 36–51). Long-press any pad to customize."
+            )
+        }
+    }
 
     fun refreshMidiDevices() = midiBluetoothManager.refreshConnectedDevices()
 
