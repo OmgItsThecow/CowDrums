@@ -483,3 +483,79 @@ enum class RowFillPattern(val label: String, val subtitle: String) {
     EVERY_3("Every 3 Steps", "Triplet / polyrhythm")
 }
 
+@Serializable
+enum class MixerEffectParam(
+    val defaultValue: Float,
+    val labelEn: String,
+    val labelEs: String,
+    val shortLabel: String
+) {
+    FILTER_CUTOFF(1.0f, "Filter Cutoff", "Corte Filtro", "CUTOFF"),
+    FILTER_RESONANCE(0.0f, "Filter Resonance", "Resonancia", "RESO"),
+    REVERB_MIX(0.0f, "Studio Reverb", "Reverb Estudio", "REVERB"),
+    DELAY_MIX(0.0f, "BPM Ping-Pong Delay", "Delay BPM", "DELAY"),
+    DELAY_FEEDBACK(0.38f, "Delay Feedback", "Feedback Delay", "FDBK"),
+    DRIVE(0.0f, "Analog Drive", "Saturación", "DRIVE"),
+    COMP_PUNCH(0.20f, "Bus Punch / Comp", "Compresor / Punch", "PUNCH"),
+    MASTER_VOLUME(0.85f, "Master Volume", "Volumen Maestro", "MASTER")
+}
+
+@Serializable
+data class MidiControlBinding(
+    val cc: Int = -1, // 0..127 = MIDI CC, -2 = Pitch Bend Wheel, -1 = Unassigned
+    val hardwareLabel: String = ""
+) {
+    val isPitchBend: Boolean get() = cc == PITCH_BEND_CC
+    val isAssigned: Boolean get() = cc in 0..127 || cc == PITCH_BEND_CC
+
+    fun shortTag(): String = when {
+        cc == PITCH_BEND_CC -> "PITCH"
+        cc == 1 -> "MOD CC1"
+        cc in 0..127 -> "CC $cc"
+        else -> "--"
+    }
+
+    companion object {
+        const val PITCH_BEND_CC = -2
+    }
+}
+
+@Serializable
+data class MixerEffects(
+    val filterCutoff: Float = MixerEffectParam.FILTER_CUTOFF.defaultValue,
+    val filterResonance: Float = MixerEffectParam.FILTER_RESONANCE.defaultValue,
+    val reverbMix: Float = MixerEffectParam.REVERB_MIX.defaultValue,
+    val delayMix: Float = MixerEffectParam.DELAY_MIX.defaultValue,
+    val delayFeedback: Float = MixerEffectParam.DELAY_FEEDBACK.defaultValue,
+    val drive: Float = MixerEffectParam.DRIVE.defaultValue,
+    val compPunch: Float = MixerEffectParam.COMP_PUNCH.defaultValue,
+    val masterVolume: Float = MixerEffectParam.MASTER_VOLUME.defaultValue,
+    val bypass: Boolean = false
+) {
+    fun valueOf(param: MixerEffectParam): Float = when (param) {
+        MixerEffectParam.FILTER_CUTOFF -> filterCutoff
+        MixerEffectParam.FILTER_RESONANCE -> filterResonance
+        MixerEffectParam.REVERB_MIX -> reverbMix
+        MixerEffectParam.DELAY_MIX -> delayMix
+        MixerEffectParam.DELAY_FEEDBACK -> delayFeedback
+        MixerEffectParam.DRIVE -> drive
+        MixerEffectParam.COMP_PUNCH -> compPunch
+        MixerEffectParam.MASTER_VOLUME -> masterVolume
+    }
+
+    fun withParam(param: MixerEffectParam, value: Float): MixerEffects {
+        val v = value.coerceIn(0f, 1f)
+        return when (param) {
+            MixerEffectParam.FILTER_CUTOFF -> copy(filterCutoff = v)
+            MixerEffectParam.FILTER_RESONANCE -> copy(filterResonance = v)
+            MixerEffectParam.REVERB_MIX -> copy(reverbMix = v)
+            MixerEffectParam.DELAY_MIX -> copy(delayMix = v)
+            MixerEffectParam.DELAY_FEEDBACK -> copy(delayFeedback = v)
+            MixerEffectParam.DRIVE -> copy(drive = v)
+            MixerEffectParam.COMP_PUNCH -> copy(compPunch = v)
+            MixerEffectParam.MASTER_VOLUME -> copy(masterVolume = v)
+        }
+    }
+}
+
+

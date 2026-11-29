@@ -7,7 +7,9 @@ package com.cowdrums.audio
  * Sinco/Cuvave, WIDI, Korg microKEY Air, Akai, Roland, Yamaha MD-BT01, etc.).
  */
 class BleMidiPacketParser(
-    private val onNoteOn: (channel: Int, note: Int, velocity: Float) -> Unit
+    private val onNoteOn: (channel: Int, note: Int, velocity: Float) -> Unit,
+    private val onControlChange: (channel: Int, cc: Int, value: Float) -> Unit = { _, _, _ -> },
+    private val onPitchBend: (channel: Int, value: Float) -> Unit = { _, _ -> }
 ) {
     private var runningStatus = 0
     private var inSysEx = false
@@ -89,7 +91,22 @@ class BleMidiPacketParser(
                         onNoteOn(channel, note, (vel / 127f).coerceIn(0.05f, 1.0f))
                     }
                 }
-                0x80, 0xA0, 0xB0, 0xE0 -> { // 2 data bytes
+                0xB0 -> { // Control Change (knobs, faders, mod wheel, pedals)
+                    if (i + 1 >= n) break
+                    val cc = packet[i].toInt() and 0x7F
+                    val value = packet[i + 1].toInt() and 0x7F
+                    i += 2
+                    onControlChange(channel, cc, (value / 127f).coerceIn(0f, 1f))
+                }
+                0xE0 -> { // Pitch Bend (14-bit: LSB then MSB)
+                    if (i + 1 >= n) break
+                    val lsb = packet[i].toInt() and 0x7F
+                    val msb = packet[i + 1].toInt() and 0x7F
+                    i += 2
+                    val bend14 = (msb shl 7) or lsb
+                    onPitchBend(channel, (bend14 / 16383f).coerceIn(0f, 1f))
+                }
+                0x80, 0xA0 -> { // 2 data bytes
                     if (i + 1 >= n) break
                     i += 2
                 }

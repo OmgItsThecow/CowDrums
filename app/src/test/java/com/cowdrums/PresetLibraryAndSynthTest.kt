@@ -157,9 +157,13 @@ class PresetLibraryAndSynthTest {
     @Test
     fun bleMidiPacketParserDecodesSmcPadPackets() {
         val hits = mutableListOf<Triple<Int, Int, Int>>()
-        val parser = com.cowdrums.audio.BleMidiPacketParser { ch, note, vel ->
-            hits.add(Triple(ch, note, (vel * 127f).toInt()))
-        }
+        val ccs = mutableListOf<Triple<Int, Int, Int>>()
+        val bends = mutableListOf<Pair<Int, Float>>()
+        val parser = com.cowdrums.audio.BleMidiPacketParser(
+            onNoteOn = { ch, note, vel -> hits.add(Triple(ch, note, (vel * 127f).toInt())) },
+            onControlChange = { ch, cc, value -> ccs.add(Triple(ch, cc, (value * 127f).toInt())) },
+            onPitchBend = { ch, value -> bends.add(ch to value) }
+        )
         // Single Note-On: Header 0x80, TS 0x81, NoteOn Ch10 (0x99), Kick 36 (0x24), Vel 110 (0x6E)
         parser.parsePacket(byteArrayOf(0x80.toByte(), 0x81.toByte(), 0x99.toByte(), 0x24, 0x6E))
         assertEquals(1, hits.size)
@@ -176,5 +180,16 @@ class PresetLibraryAndSynthTest {
         assertEquals(2, hits.size)
         assertEquals(38, hits[0].second)
         assertEquals(42, hits[1].second)
+
+        // CC packet (SMC-PAD Knob 1 = CC 30, value 96) + Pitch Bend packet (center 0x2000)
+        parser.parsePacket(byteArrayOf(
+            0x80.toByte(), 0x85.toByte(), 0xB0.toByte(), 30, 96,
+            0x86.toByte(), 0xE0.toByte(), 0x00, 0x40
+        ))
+        assertEquals(1, ccs.size)
+        assertEquals(30, ccs[0].second)
+        assertEquals(96, ccs[0].third)
+        assertEquals(1, bends.size)
+        assertTrue(bends[0].second in 0.49f..0.51f)
     }
 }

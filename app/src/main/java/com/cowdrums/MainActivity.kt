@@ -252,7 +252,17 @@ fun CowDrumsApp(vm: DrumMachineViewModel = viewModel()) {
                     onUpdateChannel = vm::updateChannelMix,
                     onAudition = { inst -> vm.triggerPad(inst, 0.9f) },
                     onResetMixer = vm::resetMixer,
-                    onOpenKitPicker = { showKitSheet = true }
+                    onOpenKitPicker = { showKitSheet = true },
+                    onUpdateEffect = vm::setMixerEffectParam,
+                    onToggleFxBypass = vm::toggleMixerEffectsBypass,
+                    onResetEffects = vm::resetMixerEffects,
+                    onStartFxMidiLearn = vm::startFxMidiLearn,
+                    onCancelFxMidiLearn = vm::cancelFxMidiLearn,
+                    onClearFxMidiBinding = vm::clearFxMidiBinding,
+                    onOpenMidiDialog = {
+                        vm.refreshMidiDevices()
+                        showMidiDialog = true
+                    }
                 )
             } else {
                 when (activeMode) {

@@ -23,8 +23,11 @@ import com.cowdrums.model.DrumInstrument
 import com.cowdrums.model.DrumPreset
 import com.cowdrums.model.GmDrumCatalog
 import com.cowdrums.model.LoadedSoundFont
+import com.cowdrums.model.MidiControlBinding
 import com.cowdrums.model.MidiControllerProfiles
 import com.cowdrums.model.MidiDeviceEntry
+import com.cowdrums.model.MixerEffectParam
+import com.cowdrums.model.MixerEffects
 import com.cowdrums.model.NoteRepeatRate
 import com.cowdrums.model.PadConfig
 import com.cowdrums.model.PatternSlot
@@ -68,6 +71,9 @@ data class DrumMachineUiState(
     val bassOctave: Int = 1,
     val bassVolume: Float = 0.80f,
     val mixer: Map<DrumInstrument, ChannelMix> = DrumInstrument.ALL.associateWith { ChannelMix() },
+    val mixerEffects: MixerEffects = MixerEffects(),
+    val fxMidiBindings: Map<MixerEffectParam, MidiControlBinding> = MidiControllerProfiles.defaultFxBindings("mvave_smc_pad"),
+    val midiLearnFxParam: MixerEffectParam? = null,
     val padConfigs: Map<DrumInstrument, PadConfig> = DrumInstrument.ALL.associateWith {
         PadConfig(chokeGroup = it.chokeGroup, midiInputNote = it.gmNote)
     },
@@ -99,6 +105,7 @@ class DrumMachineViewModel(application: Application) : AndroidViewModel(applicat
     private val repo = CowDrumsRepository(application.applicationContext)
     private val kitCache = HashMap<BuiltInKit, Map<DrumInstrument, FloatArray>>()
     private val bassCache = HashMap<BassPreset, Map<Int, FloatArray>>()
+    private val autoMappedDeviceIds = HashSet<String>()
 
     private val _uiState = MutableStateFlow(DrumMachineUiState())
     val uiState: StateFlow<DrumMachineUiState> = _uiState.asStateFlow()
@@ -120,8 +127,11 @@ class DrumMachineViewModel(application: Application) : AndroidViewModel(applicat
     private val midiBluetoothManager = AndroidMidiBluetoothManager(
         context = application.applicationContext,
         onNoteOn = { ch, note, vel -> onExternalMidiNoteOn(ch, note, vel) },
+        onControlChange = { ch, cc, value -> onExternalMidiControlChange(ch, cc, value) },
+        onPitchBend = { ch, value -> onExternalMidiPitchBend(ch, value) },
         onConnectedDevicesChanged = { list ->
             _uiState.update { it.copy(connectedMidiDevices = list) }
+            autoDetectProfileForConnectedDevices(list)
         },
         onBleDevicesChanged = { list ->
             _uiState.update { it.copy(bleMidiDevices = list) }
@@ -140,6 +150,7 @@ class DrumMachineViewModel(application: Application) : AndroidViewModel(applicat
         val autoCheck = AndroidAppUpdater.isAutoCheckEnabled(application.applicationContext)
         _uiState.update { it.copy(autoCheckUpdates = autoCheck) }
         audioEngine.setMixerState(_uiState.value.mixer)
+        audioEngine.setMixerEffects(_uiState.value.mixerEffects)
         audioEngine.setPadChokeGroups(_uiState.value.padConfigs.mapValues { it.value.chokeGroup })
         audioEngine.setBassVolume(_uiState.value.bassVolume)
         pushSequencerSnapshot(_uiState.value)
@@ -1053,7 +1064,7 @@ class DrumMachineViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
-    fun applyMidiControllerProfile(profileId: String) {
+    fun applyMidiControllerProfile(profileId: String, autoDetectedDevice: String? = null) {
         val profile = MidiControllerProfiles.findById(profileId) ?: return
         _uiState.update { s ->
             val updated = s.padConfigs.toMutableMap()
@@ -1061,15 +1072,88 @@ class DrumMachineViewModel(application: Application) : AndroidViewModel(applicat
                 val existing = updated[inst] ?: PadConfig(chokeGroup = inst.chokeGroup, midiInputNote = inst.gmNote)
                 updated[inst] = existing.copy(midiInputNote = note)
             }
+            val msg = if (autoDetectedDevice != null) {
+                if (AppStrings.isEs) {
+                    "Auto-mapeado $autoDetectedDevice → ${profile.brand} ${profile.model} (Pads + Perillas FX)"
+                } else {
+                    "Auto-mapped $autoDetectedDevice → ${profile.brand} ${profile.model} (Pads + FX Knobs)"
+                }
+            } else {
+                if (AppStrings.isEs) {
+                    "Perfil aplicado: ${profile.brand} ${profile.model} (Pads + FX)"
+                } else {
+                    "Applied profile: ${profile.brand} ${profile.model} (Pads + FX)"
+                }
+            }
             s.copy(
                 padConfigs = updated,
+                fxMidiBindings = profile.fxMappings,
+                midiLearnFxParam = null,
                 selectedMidiProfileId = profile.id,
+                statusMessage = msg
+            )
+        }
+    }
+
+    private fun autoDetectProfileForConnectedDevices(devices: List<MidiDeviceEntry>) {
+        for (dev in devices) {
+            if (!dev.connected) continue
+            if (autoMappedDeviceIds.add(dev.id)) {
+                val detected = MidiControllerProfiles.detectForDeviceName(dev.name)
+                if (detected.id != "generic_bt_midi") {
+                    applyMidiControllerProfile(detected.id, autoDetectedDevice = dev.name)
+                }
+            }
+        }
+    }
+
+    fun setMixerEffectParam(param: MixerEffectParam, value: Float) {
+        val next = _uiState.value.mixerEffects.withParam(param, value)
+        audioEngine.setMixerEffects(next)
+        _uiState.update { it.copy(mixerEffects = next) }
+    }
+
+    fun toggleMixerEffectsBypass() {
+        val next = _uiState.value.mixerEffects.copy(bypass = !_uiState.value.mixerEffects.bypass)
+        audioEngine.setMixerEffects(next)
+        _uiState.update { it.copy(mixerEffects = next) }
+    }
+
+    fun resetMixerEffects() {
+        val next = MixerEffects()
+        audioEngine.setMixerEffects(next)
+        _uiState.update {
+            it.copy(
+                mixerEffects = next,
+                statusMessage = if (AppStrings.isEs) "Efectos del mezclador reiniciados" else "Mixer effects reset"
+            )
+        }
+    }
+
+    fun startFxMidiLearn(param: MixerEffectParam) {
+        _uiState.update {
+            val label = if (AppStrings.isEs) param.labelEs else param.labelEn
+            it.copy(
+                midiLearnFxParam = param,
+                midiLearnInstrument = null,
                 statusMessage = if (AppStrings.isEs) {
-                    "Perfil aplicado: ${profile.brand} ${profile.model}"
+                    "MIDI Learn ($label): mueve cualquier perilla, fader o rueda..."
                 } else {
-                    "Applied profile: ${profile.brand} ${profile.model}"
+                    "MIDI Learn ($label): move any knob, fader, or wheel..."
                 }
             )
+        }
+    }
+
+    fun cancelFxMidiLearn() {
+        _uiState.update { it.copy(midiLearnFxParam = null) }
+    }
+
+    fun clearFxMidiBinding(param: MixerEffectParam) {
+        _uiState.update { s ->
+            val updated = s.fxMidiBindings.toMutableMap()
+            updated.remove(param)
+            s.copy(fxMidiBindings = updated)
         }
     }
 
@@ -1080,6 +1164,65 @@ class DrumMachineViewModel(application: Application) : AndroidViewModel(applicat
     fun connectBluetoothMidiDevice(address: String) = midiBluetoothManager.connectBluetoothDevice(address)
 
     fun disconnectMidiDevice(id: String) = midiBluetoothManager.disconnectDevice(id)
+
+    private fun onExternalMidiControlChange(channel: Int, cc: Int, value: Float) {
+        val valInt = (value * 127f).toInt().coerceIn(0, 127)
+        val activity = "Ch ${channel + 1} · CC $cc · Val $valInt"
+        handleIncomingMidiControl(cc, value, activity, if (cc == 1) "Mod Wheel" else "CC $cc")
+    }
+
+    private fun onExternalMidiPitchBend(channel: Int, value: Float) {
+        val pct = (value * 100f).toInt().coerceIn(0, 100)
+        val activity = "Ch ${channel + 1} · Pitch Wheel · $pct%"
+        handleIncomingMidiControl(MidiControlBinding.PITCH_BEND_CC, value, activity, "Pitch Wheel")
+    }
+
+    private fun handleIncomingMidiControl(
+        ccCode: Int,
+        normalizedValue: Float,
+        activity: String,
+        hwLabel: String
+    ) {
+        val state = _uiState.value
+        val learnParam = state.midiLearnFxParam
+        if (learnParam != null) {
+            val updatedBindings = state.fxMidiBindings.toMutableMap()
+            updatedBindings[learnParam] = MidiControlBinding(cc = ccCode, hardwareLabel = hwLabel)
+            val updatedFx = state.mixerEffects.withParam(learnParam, normalizedValue)
+            audioEngine.setMixerEffects(updatedFx)
+            val pLabel = if (AppStrings.isEs) learnParam.labelEs else learnParam.labelEn
+            _uiState.update {
+                it.copy(
+                    fxMidiBindings = updatedBindings,
+                    mixerEffects = updatedFx,
+                    midiLearnFxParam = null,
+                    lastMidiActivity = activity,
+                    statusMessage = if (AppStrings.isEs) "Mapeado $hwLabel → $pLabel" else "Mapped $hwLabel → $pLabel"
+                )
+            }
+            return
+        }
+
+        val matchedParams = state.fxMidiBindings.entries
+            .filter { it.value.cc == ccCode }
+            .map { it.key }
+
+        if (matchedParams.isNotEmpty()) {
+            var nextFx = state.mixerEffects
+            for (param in matchedParams) {
+                nextFx = nextFx.withParam(param, normalizedValue)
+            }
+            audioEngine.setMixerEffects(nextFx)
+            _uiState.update {
+                it.copy(
+                    mixerEffects = nextFx,
+                    lastMidiActivity = activity
+                )
+            }
+        } else {
+            _uiState.update { it.copy(lastMidiActivity = activity) }
+        }
+    }
 
     private fun onExternalMidiNoteOn(channel: Int, note: Int, velocity: Float) {
         val state = _uiState.value

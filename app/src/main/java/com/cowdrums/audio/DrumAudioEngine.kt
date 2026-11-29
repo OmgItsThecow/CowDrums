@@ -8,6 +8,7 @@ import com.cowdrums.model.BuiltInKit
 import com.cowdrums.model.ChannelMix
 import com.cowdrums.model.DrumInstrument
 import com.cowdrums.model.DrumPreset
+import com.cowdrums.model.MixerEffects
 import com.cowdrums.model.PatternSlot
 import com.cowdrums.model.SongSection
 import com.cowdrums.model.StepPattern
@@ -89,6 +90,8 @@ class DrumAudioEngine(
     private val mixerState = AtomicReference<Map<DrumInstrument, ChannelMix>>(
         DrumInstrument.ALL.associateWith { ChannelMix() }
     )
+    private val mixerEffectsState = AtomicReference(MixerEffects())
+    private val fxProcessor = MasterEffectsProcessor(SAMPLE_RATE)
     private val sequencerState = AtomicReference<SequencerSnapshot?>(null)
 
     private val metroAccent = BuiltInKitSynthesizer.renderMetronomeClick(accent = true)
@@ -147,6 +150,10 @@ class DrumAudioEngine(
 
     fun setMixerState(mix: Map<DrumInstrument, ChannelMix>) {
         mixerState.set(mix)
+    }
+
+    fun setMixerEffects(fx: MixerEffects) {
+        mixerEffectsState.set(fx)
     }
 
     fun updateSequencerState(snapshot: SequencerSnapshot) {
@@ -345,9 +352,11 @@ class DrumAudioEngine(
                         v.position += v.pitchRate
                     }
 
-                    // Gentle master soft-clipper so dense beats stay punchy without harsh clipping
-                    val softL = tanh(outL * 0.85).toFloat()
-                    val softR = tanh(outR * 0.85).toFloat()
+                    // Master Mixer FX Rack + protective soft-clipper
+                    val fx = mixerEffectsState.get()
+                    fxProcessor.processSample(outL, outR, fx, snap?.bpm ?: 120)
+                    val softL = tanh(fxProcessor.outL.toDouble()).toFloat()
+                    val softR = tanh(fxProcessor.outR.toDouble()).toFloat()
                     pcmBuffer[frame * 2] = (softL * 32767f).toInt().coerceIn(-32768, 32767).toShort()
                     pcmBuffer[frame * 2 + 1] = (softR * 32767f).toInt().coerceIn(-32768, 32767).toShort()
                 }

@@ -217,9 +217,16 @@ fun MidiBluetoothDialog(
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
+                                    text = if (AppStrings.isEs) profile.hardwareSummaryEs else profile.hardwareSummaryEn,
+                                    color = CowColors.AccentCyan,
+                                    fontSize = 10.sp,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
                                     text = if (AppStrings.isEs) profile.pairingHintEs else profile.pairingHintEn,
                                     color = CowColors.TextMuted,
-                                    fontSize = 10.5.sp,
+                                    fontSize = 10.sp,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )

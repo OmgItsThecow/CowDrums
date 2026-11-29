@@ -39,6 +39,8 @@ import java.util.UUID
 class AndroidMidiBluetoothManager(
     private val context: Context,
     private val onNoteOn: (channel: Int, note: Int, velocity: Float) -> Unit,
+    private val onControlChange: (channel: Int, cc: Int, value: Float) -> Unit = { _, _, _ -> },
+    private val onPitchBend: (channel: Int, value: Float) -> Unit = { _, _ -> },
     private val onConnectedDevicesChanged: (List<MidiDeviceEntry>) -> Unit,
     private val onBleDevicesChanged: (List<MidiDeviceEntry>) -> Unit,
     private val onScanningChanged: (Boolean) -> Unit,
@@ -256,7 +258,7 @@ class AndroidMidiBluetoothManager(
 
     @SuppressLint("MissingPermission")
     private fun connectViaDirectGatt(id: String, devName: String, btDevice: BluetoothDevice) {
-        val parser = BleMidiPacketParser(onNoteOn)
+        val parser = BleMidiPacketParser(onNoteOn, onControlChange, onPitchBend)
 
         val gattCallback = object : BluetoothGattCallback() {
             override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
@@ -427,7 +429,7 @@ class AndroidMidiBluetoothManager(
         for (p in 0 until portCount) {
             val outPort = midiDevice.openOutputPort(p)
             if (outPort != null) {
-                outPort.connect(MidiNoteReceiver(onNoteOn))
+                outPort.connect(MidiNoteReceiver(onNoteOn, onControlChange, onPitchBend))
                 ports.add(outPort)
             }
         }
@@ -481,7 +483,9 @@ class AndroidMidiBluetoothManager(
     }
 
     private class MidiNoteReceiver(
-        private val onNoteOn: (channel: Int, note: Int, velocity: Float) -> Unit
+        private val onNoteOn: (channel: Int, note: Int, velocity: Float) -> Unit,
+        private val onControlChange: (channel: Int, cc: Int, value: Float) -> Unit,
+        private val onPitchBend: (channel: Int, value: Float) -> Unit
     ) : MidiReceiver() {
         private var runningStatus = 0
 
@@ -524,7 +528,22 @@ class AndroidMidiBluetoothManager(
                             onNoteOn(channel, note, (vel / 127f).coerceIn(0.05f, 1.0f))
                         }
                     }
-                    0x80, 0xA0, 0xB0, 0xE0 -> i += 2
+                    0xB0 -> {
+                        if (i + 1 >= end) break
+                        val cc = msg[i].toInt() and 0x7F
+                        val value = msg[i + 1].toInt() and 0x7F
+                        i += 2
+                        onControlChange(channel, cc, (value / 127f).coerceIn(0f, 1f))
+                    }
+                    0xE0 -> {
+                        if (i + 1 >= end) break
+                        val lsb = msg[i].toInt() and 0x7F
+                        val msb = msg[i + 1].toInt() and 0x7F
+                        i += 2
+                        val bend14 = (msb shl 7) or lsb
+                        onPitchBend(channel, (bend14 / 16383f).coerceIn(0f, 1f))
+                    }
+                    0x80, 0xA0 -> i += 2
                     0xC0, 0xD0 -> i += 1
                     else -> i++
                 }
