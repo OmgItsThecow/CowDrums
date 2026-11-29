@@ -180,7 +180,8 @@ enum class BuiltInKit(
     TRAP_808("Modern Trap / 808", "Saturated 808 sub-kick, crisp trap hats & sharp clap (SF2)", 61),
     VINTAGE_FUNK("Vintage 70s Funk", "Dry dead-muted Motown & soul breakbeat kit (SF2)", 62),
     AFRO_LATIN("Afro-Cuban / Latin", "Congas, bongos, clave, shaker & tight Latin kit (SF2)", 63),
-    MODERN_METAL("Modern Metal / Djent", "Clicky compressed metal kick & cracky piccolo snare (SF2)", 64)
+    MODERN_METAL("Modern Metal / Djent", "Clicky compressed metal kick & cracky piccolo snare (SF2)", 64),
+    LINN_SYNTHWAVE("LinnDrum Synthwave", "Authentic LinnDrum kick, huge gated snare & Simmons toms (SF2)", 65)
 }
 
 @Serializable

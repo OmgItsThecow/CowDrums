@@ -196,34 +196,6 @@ internal object PresetLibraryPart1 {
             )
         ),
         DrumPreset(
-            id = "pop_synth_80s",
-            name = "80s Synthwave Pop",
-            genre = DrumGenre.POP,
-            bpm = 118,
-            recommendedKit = BuiltInKit.SYNTHWAVE_80S,
-            description = "Nostalgic 80s gated-snare vibe with cowbell accents",
-            mainA = fromAscii(16,
-                KICK  to "X...|..x.|X...|....",
-                SNARE to "....|X...|....|X...",
-                CHH   to "x.x.|x.x.|x.x.|x.x.",
-                PERC  to "....|..x.|....|..x."
-            ),
-            varB = fromAscii(16,
-                KICK  to "X...|..x.|X.x.|....",
-                SNARE to "....|X...|....|X...",
-                CLAP  to "....|x...|....|x...",
-                CHH   to "xxxx|xxxx|xxxx|xxxx",
-                PERC  to "x...|..x.|x...|..x."
-            ),
-            fill = fromAscii(16,
-                KICK  to "X...|....|....|....",
-                SNARE to "....|X...|....|....",
-                HIGH_TOM to "....|..XX|....|....",
-                MID_TOM  to "....|....|XX..|....",
-                LOW_TOM  to "....|....|..XX|XX.."
-            )
-        ),
-        DrumPreset(
             id = "pop_disco_groove",
             name = "Nu-Disco Groove",
             genre = DrumGenre.POP,

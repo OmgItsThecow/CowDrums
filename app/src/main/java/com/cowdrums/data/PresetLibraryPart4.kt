@@ -582,6 +582,130 @@ internal object PresetLibraryPart4 {
                 MID_TOM  to "....|....|...x|..x.",
                 LOW_TOM  to "....|....|....|...X"
             )
+        ),
+        DrumPreset(
+            id = "synthwave_midnight_drive",
+            name = "Midnight Outrun Drive",
+            genre = DrumGenre.EDM,
+            subcategory = "Synthwave",
+            bpm = 118,
+            recommendedKit = BuiltInKit.LINN_SYNTHWAVE,
+            description = "Kavinsky / The Midnight driving 4-on-the-floor LinnDrum groove with gated snare & Simmons tom cascade",
+            mainA = fromAscii(16,
+                KICK  to "X...|X...|X...|X...",
+                SNARE to "....|X...|....|X...",
+                CHH   to "x.xx|x.xx|x.xx|x.x.",
+                OHH   to "....|....|....|...X"
+            ),
+            varB = fromAscii(16,
+                KICK  to "X...|X...|X..x|X...",
+                SNARE to "....|X...|....|X...",
+                CLAP  to "....|X...|....|X...",
+                CRASH to "X...|....|....|....",
+                CHH   to "xxxx|xxxx|xxxx|xx..",
+                OHH   to "....|....|....|..X.",
+                PERC  to "..x.|....|..x.|...."
+            ),
+            fill = fromAscii(16,
+                KICK  to "X...|....|....|....",
+                SNARE to "....|X...|....|....",
+                HIGH_TOM to "....|..XX|....|....",
+                MID_TOM  to "....|....|XX..|....",
+                LOW_TOM  to "....|....|..XX|X.X.",
+                CRASH to "....|....|....|...X"
+            )
+        ),
+        DrumPreset(
+            id = "synthwave_neon_ballad",
+            name = "Neon 80s Power Ballad",
+            genre = DrumGenre.POP,
+            subcategory = "Synthwave",
+            bpm = 92,
+            recommendedKit = BuiltInKit.LINN_SYNTHWAVE,
+            description = "Spacious Timecop1983 / Drive slow-burn ballad with huge gated snare & dramatic 80s tom cascade",
+            mainA = fromAscii(16,
+                KICK  to "X...|..x.|..X.|....",
+                SNARE to "....|X...|....|X...",
+                CHH   to "x.x.|x.x.|x.x.|x.x.",
+                RIM   to "....|....|....|..g."
+            ),
+            varB = fromAscii(16,
+                KICK  to "X...|..x.|X.X.|..x.",
+                SNARE to "....|X...|....|X...",
+                CLAP  to "....|x...|....|x...",
+                CRASH to "X...|....|....|....",
+                RIDE  to "X.x.|X.x.|X.x.|X.x."
+            ),
+            fill = fromAscii(16,
+                KICK  to "X...|....|....|....",
+                HIGH_TOM to "....|XX..|....|....",
+                MID_TOM  to "....|..XX|XX..|....",
+                LOW_TOM  to "....|....|..XX|X.X.",
+                SNARE to "....|....|....|...X"
+            )
+        ),
+        DrumPreset(
+            id = "synthwave_cyber_arp",
+            name = "Cyberpunk Electro Pulse",
+            genre = DrumGenre.EDM,
+            subcategory = "Synthwave",
+            bpm = 128,
+            recommendedKit = BuiltInKit.LINN_SYNTHWAVE,
+            description = "Carpenter Brut / Perturbator darksynth punch with stacked snare/clap, off-beat hats & cowbell arp",
+            mainA = fromAscii(16,
+                KICK  to "X...|X...|X..x|X...",
+                SNARE to "....|X...|....|X...",
+                CLAP  to "....|X...|....|X...",
+                CHH   to "x...|x...|x...|x...",
+                OHH   to "..X.|..X.|..X.|..X."
+            ),
+            varB = fromAscii(16,
+                KICK  to "X..x|X...|X..x|X.x.",
+                SNARE to "....|X...|....|X...",
+                CLAP  to "....|X...|....|X...",
+                CRASH to "X...|....|....|....",
+                OHH   to "..X.|..X.|..X.|..X.",
+                PERC  to "x.x.|..x.|x.x.|..x."
+            ),
+            fill = fromAscii(16,
+                KICK  to "X...|X...|....|....",
+                SNARE to "....|....|X.XX|....",
+                HIGH_TOM to "....|....|....|XX..",
+                LOW_TOM  to "....|....|....|..XX",
+                CLAP  to "....|X...|....|...X"
+            )
+        ),
+        DrumPreset(
+            id = "synthwave_miami_vice",
+            name = "Miami Vice Italo-Synth",
+            genre = DrumGenre.POP,
+            subcategory = "Synthwave",
+            bpm = 112,
+            recommendedKit = BuiltInKit.LINN_SYNTHWAVE,
+            description = "Jan Hammer / Italo-Disco boogie synthwave with syncopated kick, snappy clap & Simmons tom accents",
+            mainA = fromAscii(16,
+                KICK  to "X...|..x.|X...|..x.",
+                SNARE to "....|X...|....|X...",
+                CLAP  to "....|x...|....|x...",
+                CHH   to "x.xx|x.xx|x.xx|x.x.",
+                OHH   to "....|....|....|...X"
+            ),
+            varB = fromAscii(16,
+                KICK  to "X...|..x.|X.x.|..x.",
+                SNARE to "....|X...|....|X...",
+                CLAP  to "....|X...|....|X...",
+                CHH   to "xxxx|xxxx|xxxx|xxxx",
+                MID_TOM to "....|....|...x|....",
+                LOW_TOM to "....|....|....|..x.",
+                PERC  to "..x.|....|..x.|...."
+            ),
+            fill = fromAscii(16,
+                KICK  to "X...|..x.|....|....",
+                SNARE to "....|X...|x.x.|....",
+                HIGH_TOM to "....|....|..x.|x...",
+                MID_TOM  to "....|....|...x|..x.",
+                LOW_TOM  to "....|....|....|...X"
+            )
         )
     )
 }

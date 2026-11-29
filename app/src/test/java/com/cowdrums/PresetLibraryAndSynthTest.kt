@@ -114,7 +114,7 @@ class PresetLibraryAndSynthTest {
         assertTrue("Bundled SF2 missing at ${sf2File.absolutePath}", sf2File.exists())
 
         val presets = SoundFont2Parser.listPresets(sf2File)
-        assertEquals("Expected 30 real studio presets (19 drums + 11 basses)", 30, presets.size)
+        assertEquals("Expected 31 real studio presets (20 drums + 11 basses)", 31, presets.size)
 
         val bytes = sf2File.readBytes()
         for (kit in BuiltInKit.entries) {
