@@ -620,7 +620,7 @@ object SoundFont2Parser {
         val rootKey = zone.rootKeyOverride ?: if (shdr.originalPitch in 0..127) shdr.originalPitch else targetMidiNote
         val keyDeltaSemitones = (targetMidiNote - rootKey) * (zone.scaleTuning / 100.0)
         val totalSemitones = keyDeltaSemitones + zone.coarseTune + ((zone.fineTune + shdr.pitchCorrection) / 100.0)
-        val pitchRatio = 2.0.pow(totalSemitones / 12.0).coerceIn(0.25, 4.0)
+        val pitchRatio = 2.0.pow(totalSemitones / 12.0).coerceIn(0.03125, 16.0)
         val step = (srcRate / targetSampleRate.toDouble()) * pitchRatio
 
         val loopStartRel = (shdr.startLoop - start).coerceIn(0, srcLen - 1)
