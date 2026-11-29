@@ -176,7 +176,11 @@ enum class BuiltInKit(
     SYNTHWAVE_80S("80s Synthwave", "Linn/DMX punch with gated-reverb snare & toms (SF2)", 57),
     REGGAE_DUB("Reggae / Dub", "Deep kick, high-tuned snare & dub spring rimshot (SF2)", 58),
     TECHNO_PSY("Techno / Psy 909", "Laser-tight psytrance/techno kick & bright 909 hats (SF2)", 59),
-    BOOM_BAP("Boom-Bap MPC", "Dusty 12-bit MPC60/SP-1200 hip-hop breakbeat kit (SF2)", 60)
+    BOOM_BAP("Boom-Bap MPC", "Dusty 12-bit MPC60/SP-1200 hip-hop breakbeat kit (SF2)", 60),
+    TRAP_808("Modern Trap / 808", "Saturated 808 sub-kick, crisp trap hats & sharp clap (SF2)", 61),
+    VINTAGE_FUNK("Vintage 70s Funk", "Dry dead-muted Motown & soul breakbeat kit (SF2)", 62),
+    AFRO_LATIN("Afro-Cuban / Latin", "Congas, bongos, clave, shaker & tight Latin kit (SF2)", 63),
+    MODERN_METAL("Modern Metal / Djent", "Clicky compressed metal kick & cracky piccolo snare (SF2)", 64)
 }
 
 @Serializable
@@ -192,7 +196,10 @@ enum class BassPreset(
     SLAP_BASS_1(36, "SLAP BASS 1"),
     SLAP_BASS_2(37, "SLAP BASS 2"),
     SYNTH_BASS_1(38, "SYNTH BASS 1"),
-    SYNTH_BASS_2(39, "SYNTH BASS 2")
+    SYNTH_BASS_2(39, "SYNTH BASS 2"),
+    SUB_808(40, "SUB 808 BASS"),
+    ACID_303(41, "ACID 303 BASS"),
+    REESE_BASS(42, "REESE / NEURO BASS")
 }
 
 data class SoundFontPresetInfo(
