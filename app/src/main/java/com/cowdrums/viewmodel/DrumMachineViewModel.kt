@@ -953,6 +953,52 @@ class DrumMachineViewModel(application: Application) : AndroidViewModel(applicat
         pushSequencerSnapshot(_uiState.value)
     }
 
+    fun applyRowFillPattern(instrument: DrumInstrument, fillPattern: com.cowdrums.model.RowFillPattern) {
+        _uiState.update { state ->
+            val slot = state.selectedSlot
+            val pat = state.activePreset.patternFor(slot)
+            val spb = state.activePreset.timeSignature.stepsPerBeat.coerceAtLeast(1)
+            val list = MutableList(pat.stepCount) { step ->
+                val hit = when (fillPattern) {
+                    com.cowdrums.model.RowFillPattern.FILL_ALL -> true
+                    com.cowdrums.model.RowFillPattern.EIGHTHS -> (step % 2 == 0)
+                    com.cowdrums.model.RowFillPattern.UPBEATS -> {
+                        val halfBeat = (spb / 2).coerceAtLeast(1)
+                        (step % spb == halfBeat)
+                    }
+                    com.cowdrums.model.RowFillPattern.QUARTERS -> (step % spb == 0)
+                    com.cowdrums.model.RowFillPattern.BACKBEAT -> {
+                        val beatIdx = step / spb
+                        (step % spb == 0) && (beatIdx % 2 == 1)
+                    }
+                    com.cowdrums.model.RowFillPattern.HALF_NOTES -> (step % (spb * 2) == 0)
+                    com.cowdrums.model.RowFillPattern.TRESILLO -> {
+                        val m = step % 8
+                        m == 0 || m == 3 || m == 6
+                    }
+                    com.cowdrums.model.RowFillPattern.EVERY_3 -> (step % 3 == 0)
+                }
+                if (!hit) {
+                    StepVelocity.OFF
+                } else if (step % spb == 0 || (fillPattern == com.cowdrums.model.RowFillPattern.TRESILLO && step % 8 == 0)) {
+                    StepVelocity.ACCENT
+                } else if (fillPattern == com.cowdrums.model.RowFillPattern.FILL_ALL && step % 2 == 1) {
+                    StepVelocity.SOFT
+                } else {
+                    StepVelocity.MEDIUM
+                }
+            }
+            val updatedRows = pat.rows.toMutableMap().apply { put(instrument.name, list) }
+            val updatedPreset = state.activePreset.withPattern(slot, pat.copy(rows = updatedRows))
+            state.copy(
+                activePreset = updatedPreset,
+                statusMessage = "${instrument.displayName}: ${fillPattern.label} (${slot.label})"
+            )
+        }
+        pushSequencerSnapshot(_uiState.value)
+        audioEngine.triggerPad(instrument, 0.85f)
+    }
+
     fun humanizePadInActiveSlot(instrument: DrumInstrument) {
         _uiState.update { state ->
             val slot = state.selectedSlot

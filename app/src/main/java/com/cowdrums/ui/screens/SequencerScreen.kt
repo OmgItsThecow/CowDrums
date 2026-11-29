@@ -3,6 +3,9 @@ package com.cowdrums.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,10 +23,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -32,24 +37,32 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cowdrums.model.DrumInstrument
 import com.cowdrums.model.PatternSlot
+import com.cowdrums.model.RowFillPattern
 import com.cowdrums.model.StepVelocity
 import com.cowdrums.model.TimeSignature
 import com.cowdrums.ui.theme.CowColors
 import com.cowdrums.viewmodel.DrumMachineUiState
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
- * Minimalist charcoal + orange step sequencer grid matching SF Drum Machine.
+ * Minimalist charcoal + orange step sequencer grid matching SF Drum Machine,
+ * with a per-instrument context menu (right-click, long-press, or '⋮') to auto-fill
+ * each drum track across the full bar in multiple rhythmic timings or fill completely.
  */
 @Composable
 fun SequencerScreen(
@@ -60,17 +73,22 @@ fun SequencerScreen(
     onClearSlot: () -> Unit,
     onToggleBarLength: () -> Unit,
     onSetTimeSignature: (TimeSignature) -> Unit,
-    onSaveCustomPreset: (String) -> Unit
+    onSaveCustomPreset: (String) -> Unit,
+    onApplyRowFill: (DrumInstrument, RowFillPattern) -> Unit,
+    onHumanizeRow: (DrumInstrument) -> Unit,
+    onClearRow: (DrumInstrument) -> Unit
 ) {
     var showTimeSigMenu by remember { mutableStateOf(false) }
     var showSaveDialog by remember { mutableStateOf(false) }
     var saveName by remember { mutableStateOf("${state.activePreset.name} Edit") }
+    var openRowMenuInst by remember { mutableStateOf<DrumInstrument?>(null) }
 
     val pattern = state.activePreset.patternFor(state.selectedSlot)
     val ts = state.activePreset.timeSignature
     val bars = (pattern.stepCount / ts.stepsPerBar).coerceAtLeast(1)
     val hScroll = rememberScrollState()
     val vScroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
 
     Column(
         modifier = Modifier
@@ -147,7 +165,7 @@ fun SequencerScreen(
             Box(
                 contentAlignment = Alignment.CenterStart,
                 modifier = Modifier
-                    .width(52.dp)
+                    .width(66.dp)
                     .height(22.dp)
             ) {
                 Text("KIT", color = CowColors.TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Medium)
@@ -194,7 +212,7 @@ fun SequencerScreen(
 
         Spacer(Modifier.height(4.dp))
 
-        // 12 Instrument Rows (Clean Monochrome + Orange Velocity Cells)
+        // 12 Instrument Rows (Clean Monochrome + Orange Velocity Cells + Row Context Menu)
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -206,23 +224,131 @@ fun SequencerScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        contentAlignment = Alignment.CenterStart,
-                        modifier = Modifier
-                            .width(52.dp)
-                            .height(36.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(CowColors.SurfaceCard)
-                            .border(1.dp, CowColors.BorderSubtle, RoundedCornerShape(6.dp))
-                            .clickable { onAuditionInstrument(inst) }
-                            .padding(horizontal = 6.dp)
-                    ) {
-                        Text(
-                            text = inst.shortName,
-                            color = CowColors.TextPrimary,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium
-                        )
+                    Box {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .width(66.dp)
+                                .height(36.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(CowColors.SurfaceCard)
+                                .border(
+                                    1.dp,
+                                    if (openRowMenuInst == inst) CowColors.AccentOrange else CowColors.BorderSubtle,
+                                    RoundedCornerShape(6.dp)
+                                )
+                                .pointerInput(inst) {
+                                    awaitEachGesture {
+                                        val down = awaitFirstDown(requireUnconsumed = false)
+                                        if (currentEvent.buttons.isSecondaryPressed) {
+                                            down.consume()
+                                            openRowMenuInst = inst
+                                            waitForUpOrCancellation()
+                                        } else {
+                                            var longPressed = false
+                                            val lpJob = scope.launch {
+                                                delay(450L)
+                                                longPressed = true
+                                                openRowMenuInst = inst
+                                            }
+                                            waitForUpOrCancellation()
+                                            lpJob.cancel()
+                                            if (!longPressed) {
+                                                // Tapping right 20px ('⋮') opens menu; tapping label auditions
+                                                if (down.position.x >= size.width - 22.dp.toPx()) {
+                                                    openRowMenuInst = inst
+                                                } else {
+                                                    onAuditionInstrument(inst)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                .padding(start = 6.dp, end = 2.dp)
+                        ) {
+                            Text(
+                                text = inst.shortName,
+                                color = CowColors.TextPrimary,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Icon(
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = "Auto-Fill ${inst.displayName}",
+                                tint = CowColors.TextMuted,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+
+                        DropdownMenu(
+                            expanded = openRowMenuInst == inst,
+                            onDismissRequest = { openRowMenuInst = null },
+                            containerColor = CowColors.SurfaceElevated
+                        ) {
+                            Text(
+                                text = "${inst.displayName} — Auto-Fill (${state.selectedSlot.label})",
+                                color = CowColors.AccentOrange,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                            HorizontalDivider(color = CowColors.BorderSubtle)
+
+                            RowFillPattern.entries.forEach { fillPat ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Column {
+                                            Text(
+                                                text = fillPat.label,
+                                                color = CowColors.TextPrimary,
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Medium
+                                            )
+                                            Text(
+                                                text = fillPat.subtitle,
+                                                color = CowColors.TextMuted,
+                                                fontSize = 10.5.sp
+                                            )
+                                        }
+                                    },
+                                    onClick = {
+                                        openRowMenuInst = null
+                                        onApplyRowFill(inst, fillPat)
+                                    }
+                                )
+                            }
+
+                            HorizontalDivider(color = CowColors.BorderSubtle)
+
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = "Humanize Velocity",
+                                        color = CowColors.TextPrimary,
+                                        fontSize = 13.sp
+                                    )
+                                },
+                                onClick = {
+                                    openRowMenuInst = null
+                                    onHumanizeRow(inst)
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = "Clear ${inst.displayName} Row",
+                                        color = CowColors.AccentRed,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                },
+                                onClick = {
+                                    openRowMenuInst = null
+                                    onClearRow(inst)
+                                }
+                            )
+                        }
                     }
 
                     Spacer(Modifier.width(4.dp))

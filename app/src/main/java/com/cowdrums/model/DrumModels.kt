@@ -464,3 +464,14 @@ data class MidiDeviceEntry(
     val detail: String = ""
 )
 
+enum class RowFillPattern(val label: String, val subtitle: String) {
+    FILL_ALL("Fill All Steps (1/16)", "Complete bar"),
+    EIGHTHS("Every 2 Steps (1/8)", "1 · & · 2 · & · 3 · & · 4 · &"),
+    UPBEATS("Off-Beats (&)", "House / Ska upbeat"),
+    QUARTERS("Every Beat (1/4)", "Four-on-the-floor"),
+    BACKBEAT("Backbeat (2 & 4)", "Classic snare / clap"),
+    HALF_NOTES("Every 2 Beats (1/2)", "Half-note pulse"),
+    TRESILLO("Tresillo (3-3-2)", "Syncopated groove"),
+    EVERY_3("Every 3 Steps", "Triplet / polyrhythm")
+}
+
