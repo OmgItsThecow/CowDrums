@@ -100,6 +100,8 @@ object AppStrings {
         "Tap keys to jam along with the drums · Enable ● REC to record ($noteCount notes)"
     }
     val bassPresetsTitle: String get() = if (isEs) "Presets de Bajo (SF2 Banco 0)" else "Bass Presets (SF2 Bank 0)"
+    val bassRangeLabel: String get() = if (isEs) "TECLADO" else "KEYS"
+    val bassVolLabel: String get() = "VOL"
 
     // Song Screen
     val songEmptyHint: String

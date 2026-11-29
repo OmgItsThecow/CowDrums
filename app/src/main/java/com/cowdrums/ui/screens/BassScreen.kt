@@ -25,6 +25,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -80,6 +86,24 @@ fun BassScreen(
     var showBassPresetSheet by remember { mutableStateOf(false) }
     var lastPressedMidi by remember { mutableStateOf<Int?>(null) }
 
+    // 3 full bass octaves: C1..B3 (MIDI 24..59) = 21 white keys, showing 8 white keys per view
+    val visibleWhiteCount = 8
+    val totalWhiteCount = 21
+    val maxStartWhite = totalWhiteCount - visibleWhiteCount // 13
+    val keyScrollState = rememberScrollState()
+    val coroutineScope = rememberCoroutineScope()
+    var keyScrollFraction by remember { mutableStateOf(0f) }
+
+    // Keep keyboard scroll synced when user taps < C01 > octave arrows
+    LaunchedEffect(state.bassOctave, keyScrollState.maxValue) {
+        val targetWhite = ((state.bassOctave - 1) * 7).coerceIn(0, maxStartWhite)
+        val frac = targetWhite.toFloat() / maxStartWhite.toFloat()
+        keyScrollFraction = frac
+        if (keyScrollState.maxValue > 0) {
+            keyScrollState.scrollTo((frac * keyScrollState.maxValue).roundToInt())
+        }
+    }
+
     LaunchedEffect(lastPressedMidi) {
         if (lastPressedMidi != null) {
             delay(140)
@@ -88,10 +112,48 @@ fun BassScreen(
     }
 
     val activePattern = state.activePreset.patternFor(state.playingSlot)
-    val baseMidi = 12 * (state.bassOctave + 1) // Octave 1 -> C1 (24), Octave 2 -> C2 (36), Octave 3 -> C3 (48)
     val seqPlayingMidi = if (state.isPlaying && state.currentStep >= 0) {
         activePattern.bassNotes[state.currentStep]
     } else null
+
+    // Build all 21 white keys (C1..B3) and 15 black keys
+    val octaveWhites = listOf(0 to "C", 2 to "D", 4 to "E", 5 to "F", 7 to "G", 9 to "A", 11 to "B")
+    val octaveBlacks = listOf(
+        Triple(1, "C#", 0.68f),
+        Triple(3, "Eb", 1.72f),
+        Triple(6, "F#", 3.66f),
+        Triple(8, "Ab", 4.68f),
+        Triple(10, "Bb", 5.72f)
+    )
+    val allWhiteKeys = remember {
+        buildList {
+            for (oct in 1..3) {
+                val octBase = 12 * (oct + 1)
+                octaveWhites.forEach { (semi, name) ->
+                    val label = if (semi == 0) "C$oct" else name
+                    add(Triple(octBase + semi, label, "$name$oct"))
+                }
+            }
+        }
+    }
+    val allBlackKeys = remember {
+        buildList {
+            for (oct in 1..3) {
+                val octBase = 12 * (oct + 1)
+                val whiteOffset = (oct - 1) * 7
+                octaveBlacks.forEach { (semi, name, posInOct) ->
+                    add(Triple(octBase + semi, name, whiteOffset + posInOct))
+                }
+            }
+        }
+    }
+
+    val liveFraction = if (keyScrollState.maxValue > 0) {
+        (keyScrollState.value.toFloat() / keyScrollState.maxValue.toFloat()).coerceIn(0f, 1f)
+    } else keyScrollFraction
+    val startWhiteIdx = (liveFraction * maxStartWhite).roundToInt().coerceIn(0, maxStartWhite)
+    val endWhiteIdx = (startWhiteIdx + visibleWhiteCount - 1).coerceIn(0, totalWhiteCount - 1)
+    val visibleRangeText = "${allWhiteKeys[startWhiteIdx].third}–${allWhiteKeys[endWhiteIdx].third}"
 
     Column(
         modifier = Modifier
@@ -116,7 +178,7 @@ fun BassScreen(
                     .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Octave selector
+                // Octave quick-jump selector
                 Row(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -207,16 +269,32 @@ fun BassScreen(
 
             HorizontalDivider(color = CowColors.BorderSubtle, thickness = 1.dp)
 
-            // Row 3: Vivid Orange Bass Volume Slider (exact Screenshot 3!)
-            Box(
+            // Row 3: Keyboard Range / Octave Scroll Slider (SF Drum Machine style — pans C1..B3!)
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 2.dp)
+                    .padding(horizontal = 14.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                Text(
+                    text = "${com.cowdrums.i18n.AppStrings.bassRangeLabel} $visibleRangeText",
+                    color = CowColors.AccentOrange,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.width(86.dp)
+                )
                 Slider(
-                    value = state.bassVolume,
-                    onValueChange = onBassVolumeChange,
-                    valueRange = 0f..1.25f,
+                    value = liveFraction,
+                    onValueChange = { frac ->
+                        keyScrollFraction = frac
+                        if (keyScrollState.maxValue > 0) {
+                            val targetPx = (frac * keyScrollState.maxValue).roundToInt()
+                            coroutineScope.launch { keyScrollState.scrollTo(targetPx) }
+                        }
+                    },
+                    valueRange = 0f..1f,
+                    modifier = Modifier.weight(1f),
                     colors = SliderDefaults.colors(
                         thumbColor = CowColors.AccentOrange,
                         activeTrackColor = CowColors.AccentOrange,
@@ -224,18 +302,50 @@ fun BassScreen(
                     )
                 )
             }
+
+            HorizontalDivider(color = CowColors.BorderSubtle, thickness = 1.dp)
+
+            // Row 4: Dedicated Bass Volume Slider
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.width(86.dp)
+                ) {
+                    Icon(
+                        Icons.Default.VolumeUp,
+                        contentDescription = null,
+                        tint = CowColors.TextSecondary,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Text(
+                        text = "${com.cowdrums.i18n.AppStrings.bassVolLabel} ${(state.bassVolume * 100).roundToInt()}%",
+                        color = CowColors.TextSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+                Slider(
+                    value = state.bassVolume,
+                    onValueChange = onBassVolumeChange,
+                    valueRange = 0f..1.25f,
+                    modifier = Modifier.weight(1f),
+                    colors = SliderDefaults.colors(
+                        thumbColor = CowColors.TextPrimary,
+                        activeTrackColor = CowColors.AccentCyan,
+                        inactiveTrackColor = CowColors.BorderSubtle
+                    )
+                )
+            }
         }
 
-        // Playable 1-Octave Piano Keyboard (C..B) matching Screenshot 3
-        val whiteSemitones = listOf(0 to "C", 2 to "D", 4 to "E", 5 to "F", 7 to "G", 9 to "A", 11 to "B")
-        val blackKeys = listOf(
-            Triple(1, "C#", 0.68f),
-            Triple(3, "Eb", 1.72f),
-            Triple(6, "F#", 3.66f),
-            Triple(8, "Ab", 4.68f),
-            Triple(10, "Bb", 5.72f)
-        )
-
+        // Playable 3-Octave Scrollable Piano Keyboard (C1..B3) controlled by the Range Slider
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
@@ -243,84 +353,95 @@ fun BassScreen(
                 .clip(RoundedCornerShape(6.dp))
                 .background(CowColors.SurfaceCard)
         ) {
-            val whiteKeyWidth = maxWidth / whiteSemitones.size
-
-            // White keys row
-            Row(modifier = Modifier.fillMaxSize()) {
-                whiteSemitones.forEach { (semi, label) ->
-                    val midi = baseMidi + semi
-                    val lit = lastPressedMidi == midi || seqPlayingMidi == midi
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .padding(horizontal = 1.dp)
-                            .clip(RoundedCornerShape(bottomStart = 6.dp, bottomEnd = 6.dp))
-                            .background(
-                                if (lit) CowColors.AccentOrange.copy(alpha = 0.85f)
-                                else Color(0xFFECEFF1)
-                            )
-                            .pointerInput(midi) {
-                                detectTapGestures(
-                                    onPress = {
-                                        lastPressedMidi = midi
-                                        onTriggerBassNote(midi)
-                                    }
-                                )
-                            }
-                            .padding(bottom = 12.dp),
-                        contentAlignment = Alignment.BottomCenter
-                    ) {
-                        Text(
-                            text = label,
-                            color = if (lit) Color.White else Color(0xFF212529),
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
-            }
-
-            // Black keys overlay
+            val whiteKeyWidth = maxWidth / visibleWhiteCount
+            val totalKeyboardWidth = whiteKeyWidth * totalWhiteCount
             val blackKeyWidth = whiteKeyWidth * 0.64f
-            blackKeys.forEach { (semi, label, posUnits) ->
-                val midi = baseMidi + semi
-                val lit = lastPressedMidi == midi || seqPlayingMidi == midi
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .horizontalScroll(keyScrollState)
+            ) {
                 Box(
                     modifier = Modifier
-                        .offset(x = whiteKeyWidth * posUnits)
-                        .width(blackKeyWidth)
-                        .fillMaxHeight(0.58f)
-                        .clip(RoundedCornerShape(bottomStart = 5.dp, bottomEnd = 5.dp))
-                        .background(
-                            if (lit) {
-                                Brush.verticalGradient(listOf(CowColors.AccentOrange, CowColors.AccentOrangeDim))
-                            } else {
-                                Brush.verticalGradient(listOf(Color(0xFF2B2F34), Color(0xFF0A0C0E)))
+                        .width(totalKeyboardWidth)
+                        .fillMaxHeight()
+                ) {
+                    // White keys row (21 keys: C1..B3)
+                    Row(modifier = Modifier.fillMaxSize()) {
+                        allWhiteKeys.forEach { (midi, label, _) ->
+                            val lit = lastPressedMidi == midi || seqPlayingMidi == midi
+                            Box(
+                                modifier = Modifier
+                                    .width(whiteKeyWidth)
+                                    .fillMaxHeight()
+                                    .padding(horizontal = 1.dp)
+                                    .clip(RoundedCornerShape(bottomStart = 6.dp, bottomEnd = 6.dp))
+                                    .background(
+                                        if (lit) CowColors.AccentOrange.copy(alpha = 0.85f)
+                                        else Color(0xFFECEFF1)
+                                    )
+                                    .pointerInput(midi) {
+                                        detectTapGestures(
+                                            onPress = {
+                                                lastPressedMidi = midi
+                                                onTriggerBassNote(midi)
+                                            }
+                                        )
+                                    }
+                                    .padding(bottom = 12.dp),
+                                contentAlignment = Alignment.BottomCenter
+                            ) {
+                                Text(
+                                    text = label,
+                                    color = if (lit) Color.White else if (label.startsWith("C")) CowColors.AccentOrangeDim else Color(0xFF212529),
+                                    fontSize = 14.sp,
+                                    fontWeight = if (label.startsWith("C")) FontWeight.Bold else FontWeight.Medium
+                                )
                             }
-                        )
-                        .border(
-                            1.dp,
-                            Color(0xFF000000),
-                            RoundedCornerShape(bottomStart = 5.dp, bottomEnd = 5.dp)
-                        )
-                        .pointerInput(midi) {
-                            detectTapGestures(
-                                onPress = {
-                                    lastPressedMidi = midi
-                                    onTriggerBassNote(midi)
+                        }
+                    }
+
+                    // Black keys overlay (15 keys across C1..B3)
+                    allBlackKeys.forEach { (midi, label, posUnits) ->
+                        val lit = lastPressedMidi == midi || seqPlayingMidi == midi
+                        Box(
+                            modifier = Modifier
+                                .offset(x = whiteKeyWidth * posUnits)
+                                .width(blackKeyWidth)
+                                .fillMaxHeight(0.58f)
+                                .clip(RoundedCornerShape(bottomStart = 5.dp, bottomEnd = 5.dp))
+                                .background(
+                                    if (lit) {
+                                        Brush.verticalGradient(listOf(CowColors.AccentOrange, CowColors.AccentOrangeDim))
+                                    } else {
+                                        Brush.verticalGradient(listOf(Color(0xFF2B2F34), Color(0xFF0A0C0E)))
+                                    }
+                                )
+                                .border(
+                                    1.dp,
+                                    Color(0xFF000000),
+                                    RoundedCornerShape(bottomStart = 5.dp, bottomEnd = 5.dp)
+                                )
+                                .pointerInput(midi) {
+                                    detectTapGestures(
+                                        onPress = {
+                                            lastPressedMidi = midi
+                                            onTriggerBassNote(midi)
+                                        }
+                                    )
                                 }
+                                .padding(bottom = 10.dp),
+                            contentAlignment = Alignment.BottomCenter
+                        ) {
+                            Text(
+                                text = label,
+                                color = Color.White,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium
                             )
                         }
-                        .padding(bottom = 10.dp),
-                    contentAlignment = Alignment.BottomCenter
-                ) {
-                    Text(
-                        text = label,
-                        color = Color.White,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium
-                    )
+                    }
                 }
             }
         }
