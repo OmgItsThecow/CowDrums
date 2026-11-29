@@ -101,7 +101,7 @@ fun PadContextMenuDialog(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "${instrument.displayName} Pad",
+                            text = com.cowdrums.i18n.AppStrings.padTitle(instrument.displayName),
                             color = CowColors.TextPrimary,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold
@@ -168,14 +168,14 @@ fun PadContextMenuDialog(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             ActionOutlineButton(
-                                label = "Load Custom .WAV",
+                                label = com.cowdrums.i18n.AppStrings.loadCustomWav,
                                 icon = Icons.Default.FolderOpen,
                                 accent = true,
                                 modifier = Modifier.weight(1f),
                                 onClick = onPickCustomWav
                             )
                             ActionOutlineButton(
-                                label = "Reset Default",
+                                label = com.cowdrums.i18n.AppStrings.resetDefault,
                                 icon = Icons.Default.Refresh,
                                 accent = false,
                                 modifier = Modifier.weight(0.85f),
@@ -189,13 +189,13 @@ fun PadContextMenuDialog(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             SubTabChip(
-                                label = "Change Sound (GM Notes)",
+                                label = com.cowdrums.i18n.AppStrings.changeSoundGm,
                                 selected = soundSubMode == 0,
                                 modifier = Modifier.weight(1f),
                                 onClick = { soundSubMode = 0 }
                             )
                             SubTabChip(
-                                label = "Swap From Another Kit",
+                                label = com.cowdrums.i18n.AppStrings.swapFromKit,
                                 selected = soundSubMode == 1,
                                 modifier = Modifier.weight(1f),
                                 onClick = { soundSubMode = 1 }
@@ -245,7 +245,7 @@ fun PadContextMenuDialog(
                                         )
                                         if (sound.note == instrument.gmNote) {
                                             Text(
-                                                text = "DEFAULT",
+                                                text = com.cowdrums.i18n.AppStrings.defaultTag,
                                                 color = CowColors.TextMuted,
                                                 fontSize = 10.sp
                                             )

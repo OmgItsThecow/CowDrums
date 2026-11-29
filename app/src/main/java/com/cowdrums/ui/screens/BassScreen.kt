@@ -329,9 +329,9 @@ fun BassScreen(
         val noteCount = activePattern.bassNotes.size
         Text(
             text = if (state.liveRecordEnabled) {
-                "REC ON: Tap keys while playing to record a looping bassline ($noteCount notes)"
+                com.cowdrums.i18n.AppStrings.bassRecOnHint(noteCount)
             } else {
-                "Tap keys to jam along with the drums · Enable ● REC to record ($noteCount notes)"
+                com.cowdrums.i18n.AppStrings.bassJamHint(noteCount)
             },
             color = CowColors.TextMuted,
             fontSize = 11.sp,
@@ -356,7 +356,7 @@ fun BassScreen(
                     .padding(bottom = 24.dp)
             ) {
                 Text(
-                    text = "Bass Presets (SF2 Bank 0)",
+                    text = com.cowdrums.i18n.AppStrings.bassPresetsTitle,
                     color = CowColors.TextPrimary,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 16.sp,

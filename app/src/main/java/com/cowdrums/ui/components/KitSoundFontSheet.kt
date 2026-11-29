@@ -75,13 +75,13 @@ fun KitSoundFontSheet(
             ) {
                 Column {
                     Text(
-                        text = "Drum Kits & SoundFonts (.sf2)",
+                        text = com.cowdrums.i18n.AppStrings.kitsAndSoundFonts,
                         color = CowColors.TextPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp
                     )
                     Text(
-                        text = "Switch built-in kits or load custom SF2 banks",
+                        text = com.cowdrums.i18n.AppStrings.kitsAndSoundFontsSub,
                         color = CowColors.TextSecondary,
                         fontSize = 12.sp
                     )
@@ -96,7 +96,7 @@ fun KitSoundFontSheet(
                 ) {
                     Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Load .SF2", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text(com.cowdrums.i18n.AppStrings.loadSf2Short, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
             }
 
@@ -114,13 +114,13 @@ fun KitSoundFontSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Lock Kit When Switching Presets",
+                        text = com.cowdrums.i18n.AppStrings.lockKitTitle,
                         color = CowColors.TextPrimary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        text = "Keep your selected kit/SF2 when trying different patterns",
+                        text = com.cowdrums.i18n.AppStrings.lockKitSub,
                         color = CowColors.TextMuted,
                         fontSize = 11.sp
                     )
@@ -141,7 +141,7 @@ fun KitSoundFontSheet(
                 if (state.loadedSoundFonts.isNotEmpty()) {
                     item {
                         Text(
-                            text = "IMPORTED SOUNDFONTS (.SF2)",
+                            text = com.cowdrums.i18n.AppStrings.importedSoundFonts,
                             color = CowColors.AccentCyan,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -236,7 +236,7 @@ fun KitSoundFontSheet(
                 // Built-in kits
                 item {
                     Text(
-                        text = "BUILT-IN STUDIO KITS",
+                        text = com.cowdrums.i18n.AppStrings.builtInStudioKits,
                         color = CowColors.AccentAmber,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,

@@ -300,7 +300,7 @@ fun SequencerScreen(
                                     text = {
                                         Column {
                                             Text(
-                                                text = fillPat.label,
+                                                text = com.cowdrums.i18n.AppStrings.rowFillLabel(fillPat),
                                                 color = CowColors.TextPrimary,
                                                 fontSize = 13.sp,
                                                 fontWeight = FontWeight.Medium
@@ -324,7 +324,7 @@ fun SequencerScreen(
                             DropdownMenuItem(
                                 text = {
                                     Text(
-                                        text = "Humanize Velocity",
+                                        text = com.cowdrums.i18n.AppStrings.humanizeVelocity,
                                         color = CowColors.TextPrimary,
                                         fontSize = 13.sp
                                     )
@@ -337,7 +337,7 @@ fun SequencerScreen(
                             DropdownMenuItem(
                                 text = {
                                     Text(
-                                        text = "Clear ${inst.displayName} Row",
+                                        text = com.cowdrums.i18n.AppStrings.clearRow(inst.displayName),
                                         color = CowColors.AccentRed,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.SemiBold
@@ -402,12 +402,12 @@ fun SequencerScreen(
         AlertDialog(
             onDismissRequest = { showSaveDialog = false },
             containerColor = CowColors.SurfacePanel,
-            title = { Text("Save Custom Preset", color = CowColors.TextPrimary) },
+            title = { Text(com.cowdrums.i18n.AppStrings.saveCustomPreset, color = CowColors.TextPrimary) },
             text = {
                 OutlinedTextField(
                     value = saveName,
                     onValueChange = { saveName = it },
-                    label = { Text("Preset Name") },
+                    label = { Text(com.cowdrums.i18n.AppStrings.presetName) },
                     singleLine = true
                 )
             },
@@ -418,12 +418,12 @@ fun SequencerScreen(
                         showSaveDialog = false
                     }
                 ) {
-                    Text("SAVE", color = CowColors.AccentOrange, fontWeight = FontWeight.Bold)
+                    Text(com.cowdrums.i18n.AppStrings.save, color = CowColors.AccentOrange, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showSaveDialog = false }) {
-                    Text("CANCEL", color = CowColors.TextSecondary)
+                    Text(com.cowdrums.i18n.AppStrings.cancel, color = CowColors.TextSecondary)
                 }
             }
         )

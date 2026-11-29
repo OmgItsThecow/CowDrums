@@ -82,7 +82,7 @@ fun UpdateDialog(
                     Spacer(Modifier.width(8.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Update Available",
+                            text = com.cowdrums.i18n.AppStrings.updateAvailable,
                             color = CowColors.TextPrimary,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold
@@ -162,7 +162,7 @@ fun UpdateDialog(
                             )
                         )
                         Text(
-                            text = "Check for updates automatically on startup",
+                            text = com.cowdrums.i18n.AppStrings.autoCheckStartup,
                             color = CowColors.TextSecondary,
                             fontSize = 12.sp
                         )
@@ -174,7 +174,7 @@ fun UpdateDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         TextButton(onClick = onSkipVersion) {
-                            Text("Skip", color = CowColors.TextMuted, fontSize = 12.sp)
+                            Text(com.cowdrums.i18n.AppStrings.skip, color = CowColors.TextMuted, fontSize = 12.sp)
                         }
                         TextButton(onClick = onOpenReleasePage) {
                             Text("GitHub", color = CowColors.TextSecondary, fontSize = 12.sp)
@@ -189,7 +189,7 @@ fun UpdateDialog(
                                 .padding(horizontal = 14.dp, vertical = 9.dp)
                         ) {
                             Text(
-                                text = if (updateInfo.downloadUrl != null) "Download & Install" else "Open Download",
+                                text = if (updateInfo.downloadUrl != null) com.cowdrums.i18n.AppStrings.downloadAndInstall else com.cowdrums.i18n.AppStrings.openDownload,
                                 color = Color.White,
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Bold

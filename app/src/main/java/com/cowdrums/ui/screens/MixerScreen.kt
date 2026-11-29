@@ -63,13 +63,13 @@ fun MixerScreen(
         ) {
             Column {
                 Text(
-                    text = "12-Channel Drum Mixer",
+                    text = if (com.cowdrums.i18n.AppStrings.isEs) "Mezclador de 12 Canales" else "12-Channel Drum Mixer",
                     color = CowColors.TextPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                 )
                 Text(
-                    text = "Source: ${state.soundSource.label}",
+                    text = com.cowdrums.i18n.AppStrings.sourceLabel(state.soundSource.label),
                     color = CowColors.AccentCyan,
                     fontSize = 11.sp,
                     modifier = Modifier.clickable { onOpenKitPicker() }
@@ -88,7 +88,7 @@ fun MixerScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Refresh, contentDescription = null, tint = CowColors.TextSecondary, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("RESET", color = CowColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(com.cowdrums.i18n.AppStrings.reset, color = CowColors.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

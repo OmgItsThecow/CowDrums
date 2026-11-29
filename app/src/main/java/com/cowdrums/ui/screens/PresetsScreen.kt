@@ -107,7 +107,7 @@ fun PresetsScreen(
             onValueChange = { searchQuery = it },
             placeholder = {
                 Text(
-                    "Search ${state.allPresets.size} drum patterns...",
+                    com.cowdrums.i18n.AppStrings.searchPatterns(state.allPresets.size),
                     color = CowColors.TextMuted,
                     fontSize = 13.sp
                 )
@@ -145,7 +145,7 @@ fun PresetsScreen(
         ) {
             item {
                 GenreChip(
-                    label = "All (${state.allPresets.size})",
+                    label = com.cowdrums.i18n.AppStrings.allCount(state.allPresets.size),
                     selected = selectedGenre == null,
                     onClick = {
                         selectedGenre = null
@@ -183,7 +183,7 @@ fun PresetsScreen(
             ) {
                 item {
                     SubcategoryChip(
-                        label = "All ${selectedGenre?.label.orEmpty()}",
+                        label = com.cowdrums.i18n.AppStrings.allGenre(selectedGenre?.label.orEmpty()),
                         selected = selectedSubcategory == null,
                         onClick = { selectedSubcategory = null }
                     )
@@ -237,7 +237,7 @@ fun PresetsScreen(
                     ) {
                         Icon(
                             imageVector = if (isPlaying) Icons.Default.Stop else Icons.Default.PlayArrow,
-                            contentDescription = if (isPlaying) "Stop" else "Play",
+                            contentDescription = if (isPlaying) com.cowdrums.i18n.AppStrings.stop else com.cowdrums.i18n.AppStrings.play,
                             tint = if (isCurrent) Color.White else CowColors.AccentOrange,
                             modifier = Modifier.size(22.dp)
                         )
@@ -268,7 +268,7 @@ fun PresetsScreen(
                         IconButton(onClick = { onDeleteCustomPreset(preset) }, modifier = Modifier.size(34.dp)) {
                             Icon(
                                 Icons.Default.DeleteOutline,
-                                contentDescription = "Delete",
+                                contentDescription = com.cowdrums.i18n.AppStrings.delete,
                                 tint = CowColors.TextMuted,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -278,7 +278,7 @@ fun PresetsScreen(
                     IconButton(onClick = { onAddToSong(preset) }, modifier = Modifier.size(34.dp)) {
                         Icon(
                             Icons.Default.Add,
-                            contentDescription = "Add to Song",
+                            contentDescription = com.cowdrums.i18n.AppStrings.addToSong,
                             tint = CowColors.TextSecondary,
                             modifier = Modifier.size(20.dp)
                         )
@@ -299,28 +299,28 @@ fun PresetsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             SlotButton(
-                label = "MAIN A",
+                label = com.cowdrums.i18n.AppStrings.mainA,
                 selected = state.playingSlot == PatternSlot.MAIN_A && !state.fillActive,
                 accent = CowColors.AccentOrange,
                 modifier = Modifier.weight(1f),
                 onClick = { onSelectSlot(PatternSlot.MAIN_A) }
             )
             SlotButton(
-                label = "VAR B",
+                label = com.cowdrums.i18n.AppStrings.varB,
                 selected = state.playingSlot == PatternSlot.VAR_B && !state.fillActive,
                 accent = CowColors.AccentOrange,
                 modifier = Modifier.weight(1f),
                 onClick = { onSelectSlot(PatternSlot.VAR_B) }
             )
             SlotButton(
-                label = if (state.fillActive) "FILLING" else "FILL",
+                label = if (state.fillActive) com.cowdrums.i18n.AppStrings.filling else com.cowdrums.i18n.AppStrings.fill,
                 selected = state.fillActive,
                 accent = CowColors.AccentOrange,
                 modifier = Modifier.weight(1f),
                 onClick = onTriggerFill
             )
             SlotButton(
-                label = "AUTO 4B",
+                label = com.cowdrums.i18n.AppStrings.auto4B,
                 selected = state.autoFillEvery4Bars,
                 accent = CowColors.AccentOrange,
                 modifier = Modifier.width(74.dp),

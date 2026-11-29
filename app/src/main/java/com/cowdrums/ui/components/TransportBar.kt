@@ -228,8 +228,8 @@ fun TransportBar(
                         DropdownMenuItem(
                             text = {
                                 Text(
-                                    text = if (hasUpdate) "Update Available (v${state.availableUpdate?.version})"
-                                    else "Check for Updates (v${state.currentVersion})",
+                                    text = if (hasUpdate) "${com.cowdrums.i18n.AppStrings.updateAvailable} (v${state.availableUpdate?.version})"
+                                    else "${com.cowdrums.i18n.AppStrings.checkUpdates} (v${state.currentVersion})",
                                     color = if (hasUpdate) CowColors.AccentOrange else CowColors.TextPrimary,
                                     fontWeight = if (hasUpdate) FontWeight.Bold else FontWeight.Normal
                                 )
@@ -254,28 +254,28 @@ fun TransportBar(
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("Load SoundFont (.sf2)", color = CowColors.TextPrimary) },
+                            text = { Text(com.cowdrums.i18n.AppStrings.loadSf2, color = CowColors.TextPrimary) },
                             onClick = {
                                 showOverflowMenu = false
                                 onImportSf2()
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("Choose Drum Kit / SF2", color = CowColors.TextPrimary) },
+                            text = { Text(com.cowdrums.i18n.AppStrings.chooseKit, color = CowColors.TextPrimary) },
                             onClick = {
                                 showOverflowMenu = false
                                 onOpenKitPicker()
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("Export WAV Audio", color = CowColors.TextPrimary) },
+                            text = { Text(com.cowdrums.i18n.AppStrings.exportWav, color = CowColors.TextPrimary) },
                             onClick = {
                                 showOverflowMenu = false
                                 onExportWav()
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("Export MIDI (.mid)", color = CowColors.TextPrimary) },
+                            text = { Text(com.cowdrums.i18n.AppStrings.exportMidi, color = CowColors.TextPrimary) },
                             onClick = {
                                 showOverflowMenu = false
                                 onExportMidi()
@@ -295,7 +295,7 @@ fun TransportBar(
             containerColor = CowColors.SurfacePanel,
             title = {
                 Text(
-                    text = "Tempo & Swing",
+                    text = com.cowdrums.i18n.AppStrings.tempoAndSwing,
                     color = CowColors.TextPrimary,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -347,7 +347,7 @@ fun TransportBar(
                                 .clickable { onTapTempo() }
                                 .padding(horizontal = 16.dp, vertical = 8.dp)
                         ) {
-                            Text("TAP TEMPO", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text(com.cowdrums.i18n.AppStrings.tapTempo, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
                     }
 
@@ -365,7 +365,7 @@ fun TransportBar(
             },
             confirmButton = {
                 TextButton(onClick = { showBpmDialog = false }) {
-                    Text("DONE", color = CowColors.AccentOrange, fontWeight = FontWeight.Bold)
+                    Text(com.cowdrums.i18n.AppStrings.done, color = CowColors.AccentOrange, fontWeight = FontWeight.Bold)
                 }
             }
         )

@@ -69,7 +69,7 @@ fun SongScreen(
                 modifier = Modifier.fillMaxSize()
             ) {
                 Text(
-                    text = "Tap + to add the active preset to your song",
+                    text = com.cowdrums.i18n.AppStrings.songEmptyHint,
                     color = CowColors.TextMuted,
                     fontSize = 14.sp
                 )
@@ -118,7 +118,7 @@ fun SongScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "${sec.slot.label}${if (sec.playFillOnLastBar) "  ·  End Fill" else ""}",
+                                text = "${sec.slot.label}${if (sec.playFillOnLastBar) "  ·  ${com.cowdrums.i18n.AppStrings.fill}" else ""}",
                                 color = CowColors.TextMuted,
                                 fontSize = 11.sp
                             )
@@ -154,7 +154,7 @@ fun SongScreen(
                                 containerColor = CowColors.SurfaceElevated
                             ) {
                                 DropdownMenuItem(
-                                    text = { Text("Switch Slot (${sec.slot.label})", color = CowColors.TextPrimary) },
+                                    text = { Text(com.cowdrums.i18n.AppStrings.switchSlot(sec.slot.label), color = CowColors.TextPrimary) },
                                     onClick = {
                                         menuOpen = false
                                         val nextSlot = when (sec.slot) {
@@ -166,21 +166,21 @@ fun SongScreen(
                                     }
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Bars +1 (currently ${sec.bars})", color = CowColors.TextPrimary) },
+                                    text = { Text(com.cowdrums.i18n.AppStrings.barsPlusOne(sec.bars), color = CowColors.TextPrimary) },
                                     onClick = {
                                         menuOpen = false
                                         onUpdateSection(sec.id) { it.copy(bars = (it.bars + 1).coerceAtMost(32)) }
                                     }
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Bars -1", color = CowColors.TextPrimary) },
+                                    text = { Text(com.cowdrums.i18n.AppStrings.barsMinusOne, color = CowColors.TextPrimary) },
                                     onClick = {
                                         menuOpen = false
                                         onUpdateSection(sec.id) { it.copy(bars = (it.bars - 1).coerceAtLeast(1)) }
                                     }
                                 )
                                 DropdownMenuItem(
-                                    text = { Text(if (sec.playFillOnLastBar) "Disable End Fill" else "Enable End Fill", color = CowColors.TextPrimary) },
+                                    text = { Text(if (sec.playFillOnLastBar) com.cowdrums.i18n.AppStrings.disableEndFill else com.cowdrums.i18n.AppStrings.enableEndFill, color = CowColors.TextPrimary) },
                                     onClick = {
                                         menuOpen = false
                                         onUpdateSection(sec.id) { it.copy(playFillOnLastBar = !it.playFillOnLastBar) }
@@ -188,7 +188,7 @@ fun SongScreen(
                                 )
                                 if (idx > 0) {
                                     DropdownMenuItem(
-                                        text = { Text("Move Up", color = CowColors.TextPrimary) },
+                                        text = { Text(com.cowdrums.i18n.AppStrings.moveUp, color = CowColors.TextPrimary) },
                                         onClick = {
                                             menuOpen = false
                                             onMoveSection(idx, -1)
@@ -197,7 +197,7 @@ fun SongScreen(
                                 }
                                 if (idx < state.songSections.size - 1) {
                                     DropdownMenuItem(
-                                        text = { Text("Move Down", color = CowColors.TextPrimary) },
+                                        text = { Text(com.cowdrums.i18n.AppStrings.moveDown, color = CowColors.TextPrimary) },
                                         onClick = {
                                             menuOpen = false
                                             onMoveSection(idx, 1)
@@ -205,7 +205,7 @@ fun SongScreen(
                                     )
                                 }
                                 DropdownMenuItem(
-                                    text = { Text("Remove Section", color = CowColors.AccentRed) },
+                                    text = { Text(com.cowdrums.i18n.AppStrings.removeSection, color = CowColors.AccentRed) },
                                     onClick = {
                                         menuOpen = false
                                         onRemoveSection(sec.id)
