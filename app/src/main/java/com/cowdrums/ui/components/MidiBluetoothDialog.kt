@@ -3,6 +3,7 @@ package com.cowdrums.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,12 +16,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.BluetoothSearching
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Piano
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Checkbox
@@ -31,6 +32,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +45,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.cowdrums.i18n.AppStrings
+import com.cowdrums.model.MidiControllerProfiles
 import com.cowdrums.model.MidiDeviceEntry
 import com.cowdrums.ui.theme.CowColors
 
@@ -49,6 +56,7 @@ fun MidiBluetoothDialog(
     bleDevices: List<MidiDeviceEntry>,
     isScanning: Boolean,
     showAllBleDevices: Boolean,
+    selectedProfileId: String,
     lastMidiActivity: String?,
     onScanBluetooth: () -> Unit,
     onStopScan: () -> Unit,
@@ -56,9 +64,12 @@ fun MidiBluetoothDialog(
     onRefreshUsb: () -> Unit,
     onConnectBleDevice: (String) -> Unit,
     onDisconnectDevice: (String) -> Unit,
-    onApplySmcPadMap: () -> Unit,
+    onApplyProfile: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    var selectedBrand by remember { mutableStateOf("M-VAVE") }
+    val brandProfiles = MidiControllerProfiles.forBrand(selectedBrand)
+
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             color = CowColors.SurfacePanel,
@@ -71,7 +82,7 @@ fun MidiBluetoothDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(9.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -85,7 +96,7 @@ fun MidiBluetoothDialog(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "Bluetooth & USB MIDI",
+                        text = AppStrings.btMidiTitle,
                         color = CowColors.TextPrimary,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -119,7 +130,7 @@ fun MidiBluetoothDialog(
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = if (isScanning) "Scanning..." else "Scan Bluetooth MIDI",
+                            text = if (isScanning) AppStrings.scanning else AppStrings.scanBtMidi,
                             color = Color.White,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
@@ -130,7 +141,7 @@ fun MidiBluetoothDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center,
                         modifier = Modifier
-                            .weight(0.8f)
+                            .weight(0.7f)
                             .clip(RoundedCornerShape(6.dp))
                             .background(CowColors.SurfaceCard)
                             .border(1.dp, CowColors.BorderSubtle, RoundedCornerShape(6.dp))
@@ -143,31 +154,84 @@ fun MidiBluetoothDialog(
                     }
                 }
 
-                // Quick M-VAVE SMC-PAD preset button
+                // Controller Profiles by Brand (M-VAVE, Akai, Korg, CME, Yamaha, Roland, Generic)
+                Text(
+                    text = AppStrings.controllerProfilesHeader,
+                    color = CowColors.TextSecondary,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(CowColors.SurfaceCard)
-                        .border(1.dp, CowColors.BorderSubtle, RoundedCornerShape(6.dp))
-                        .clickable { onApplySmcPadMap() }
-                        .padding(horizontal = 10.dp, vertical = 7.dp)
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(Icons.Default.GridView, contentDescription = null, tint = CowColors.AccentOrange, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Apply M-VAVE SMC-PAD / GM Pad Map",
-                            color = CowColors.TextPrimary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Text(
-                            text = "Maps pads 1–16 (notes 36–51) to CowDrums pads (or long-press any pad for MIDI Learn)",
-                            color = CowColors.TextMuted,
-                            fontSize = 10.5.sp
-                        )
+                    MidiControllerProfiles.BRANDS.forEach { brand ->
+                        val active = brand == selectedBrand
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(if (active) CowColors.AccentOrange else CowColors.SurfaceCard)
+                                .border(
+                                    1.dp,
+                                    if (active) CowColors.AccentOrange else CowColors.BorderSubtle,
+                                    RoundedCornerShape(6.dp)
+                                )
+                                .clickable { selectedBrand = brand }
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                        ) {
+                            Text(
+                                text = brand,
+                                color = if (active) Color.White else CowColors.TextSecondary,
+                                fontSize = 11.5.sp,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    brandProfiles.forEach { profile ->
+                        val isSelected = profile.id == selectedProfileId
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(if (isSelected) CowColors.AccentOrange.copy(alpha = 0.16f) else CowColors.SurfaceCard)
+                                .border(
+                                    1.dp,
+                                    if (isSelected) CowColors.AccentOrange else CowColors.BorderSubtle,
+                                    RoundedCornerShape(6.dp)
+                                )
+                                .clickable { onApplyProfile(profile.id) }
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "${profile.brand} ${profile.model}",
+                                    color = CowColors.TextPrimary,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = if (AppStrings.isEs) profile.pairingHintEs else profile.pairingHintEn,
+                                    color = CowColors.TextMuted,
+                                    fontSize = 10.5.sp,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = AppStrings.applyProfile.uppercase(),
+                                color = CowColors.AccentOrange,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
 
@@ -178,11 +242,11 @@ fun MidiBluetoothDialog(
                         .clip(RoundedCornerShape(6.dp))
                         .background(CowColors.SurfaceCard)
                         .border(1.dp, CowColors.BorderSubtle, RoundedCornerShape(6.dp))
-                        .padding(horizontal = 10.dp, vertical = 7.dp)
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
                 ) {
                     Text(
-                        text = if (lastMidiActivity != null) "Last MIDI Input: $lastMidiActivity"
-                        else "Turn on M-VAVE SMC-PAD (BT mode) and tap Scan Bluetooth MIDI.",
+                        text = if (lastMidiActivity != null) "${AppStrings.lastMidiInput}: $lastMidiActivity"
+                        else AppStrings.hitPadToTest,
                         color = if (lastMidiActivity != null) CowColors.AccentOrange else CowColors.TextMuted,
                         fontSize = 11.5.sp
                     )
@@ -192,7 +256,7 @@ fun MidiBluetoothDialog(
 
                 if (connectedDevices.isNotEmpty()) {
                     Text(
-                        text = "Connected Controllers",
+                        text = AppStrings.connectedControllers,
                         color = CowColors.TextSecondary,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.SemiBold
@@ -206,7 +270,7 @@ fun MidiBluetoothDialog(
                                     .background(CowColors.AccentOrange.copy(alpha = 0.16f))
                                     .border(1.dp, CowColors.AccentOrange, RoundedCornerShape(6.dp))
                                     .clickable { onDisconnectDevice(dev.id) }
-                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                    .padding(horizontal = 10.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
@@ -227,7 +291,7 @@ fun MidiBluetoothDialog(
                                     )
                                     Text(text = dev.detail, color = CowColors.TextMuted, fontSize = 11.sp)
                                 }
-                                Text("DISCONNECT", color = CowColors.AccentOrange, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                                Text(AppStrings.disconnect, color = CowColors.AccentOrange, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -238,7 +302,7 @@ fun MidiBluetoothDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (isScanning) "Scanning Nearby BLE MIDI..." else "Bluetooth LE Devices",
+                        text = if (isScanning) AppStrings.scanning else AppStrings.btDevicesHeader,
                         color = CowColors.TextSecondary,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -255,25 +319,18 @@ fun MidiBluetoothDialog(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "Show all",
+                        text = AppStrings.showAll,
                         color = CowColors.TextMuted,
                         fontSize = 11.sp,
                         modifier = Modifier.clickable { onToggleShowAllBle(!showAllBleDevices) }
                     )
                 }
 
-                if (bleDevices.isEmpty()) {
-                    Text(
-                        text = "Power on your M-VAVE SMC-PAD (make sure BT LED is blinking) and tap \"Scan Bluetooth MIDI\". Tap \"Show all\" if your controller uses a custom Bluetooth name.",
-                        color = CowColors.TextMuted,
-                        fontSize = 11.5.sp,
-                        lineHeight = 16.sp
-                    )
-                } else {
+                if (bleDevices.isNotEmpty()) {
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(max = 190.dp),
+                            .heightIn(max = 150.dp),
                         verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         items(bleDevices, key = { it.id }) { dev ->
@@ -288,7 +345,7 @@ fun MidiBluetoothDialog(
                                         RoundedCornerShape(6.dp)
                                     )
                                     .clickable { onConnectBleDevice(dev.id) }
-                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                    .padding(horizontal = 10.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
@@ -310,7 +367,7 @@ fun MidiBluetoothDialog(
                                     Text(text = dev.detail, color = CowColors.TextMuted, fontSize = 11.sp)
                                 }
                                 Text(
-                                    text = if (dev.connected) "CONNECTED" else "CONNECT",
+                                    text = if (dev.connected) AppStrings.connected else AppStrings.connect,
                                     color = if (dev.connected) CowColors.AccentOrange else CowColors.TextSecondary,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold

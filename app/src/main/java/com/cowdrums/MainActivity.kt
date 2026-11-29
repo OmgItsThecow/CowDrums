@@ -163,9 +163,9 @@ fun CowDrumsApp(vm: DrumMachineViewModel = viewModel()) {
     }
 
     val headerTitle = when {
-        showMixer -> "Mixer"
-        activeMode == CowMode.SONG -> "Song"
-        activeMode == CowMode.PRESETS -> "Presets"
+        showMixer -> com.cowdrums.i18n.AppStrings.mixer
+        activeMode == CowMode.SONG -> com.cowdrums.i18n.AppStrings.song
+        activeMode == CowMode.PRESETS -> com.cowdrums.i18n.AppStrings.presets
         else -> state.activePreset.name
     }
 
@@ -201,7 +201,8 @@ fun CowDrumsApp(vm: DrumMachineViewModel = viewModel()) {
                         midiExportLauncher.launch("${slug}_${state.bpm}bpm.mid")
                     },
                     onImportSf2 = { sf2PickerLauncher.launch(arrayOf("*/*")) },
-                    onCheckUpdates = { vm.checkForUpdates(manual = true) }
+                    onCheckUpdates = { vm.checkForUpdates(manual = true) },
+                    onToggleLanguage = vm::toggleLanguage
                 )
 
                 // Signature SF Drum Machine compact top icon mode strip (orange filled square for active mode!)
@@ -348,6 +349,7 @@ fun CowDrumsApp(vm: DrumMachineViewModel = viewModel()) {
             bleDevices = state.bleMidiDevices,
             isScanning = state.isScanningBleMidi,
             showAllBleDevices = state.showAllBleDevices,
+            selectedProfileId = state.selectedMidiProfileId,
             lastMidiActivity = state.lastMidiActivity,
             onScanBluetooth = ::requestBluetoothMidiScan,
             onStopScan = vm::stopBluetoothMidiScan,
@@ -355,7 +357,7 @@ fun CowDrumsApp(vm: DrumMachineViewModel = viewModel()) {
             onRefreshUsb = vm::refreshMidiDevices,
             onConnectBleDevice = vm::connectBluetoothMidiDevice,
             onDisconnectDevice = vm::disconnectMidiDevice,
-            onApplySmcPadMap = vm::applySmcPadMidiMap,
+            onApplyProfile = vm::applyMidiControllerProfile,
             onDismiss = {
                 vm.stopBluetoothMidiScan()
                 showMidiDialog = false

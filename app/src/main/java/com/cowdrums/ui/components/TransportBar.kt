@@ -76,7 +76,8 @@ fun TransportBar(
     onExportWav: () -> Unit,
     onExportMidi: () -> Unit,
     onImportSf2: () -> Unit,
-    onCheckUpdates: () -> Unit
+    onCheckUpdates: () -> Unit,
+    onToggleLanguage: () -> Unit
 ) {
     var showBpmDialog by remember { mutableStateOf(false) }
     var showOverflowMenu by remember { mutableStateOf(false) }
@@ -239,7 +240,14 @@ fun TransportBar(
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("Bluetooth & USB MIDI", color = CowColors.AccentOrange, fontWeight = FontWeight.SemiBold) },
+                            text = { Text(com.cowdrums.i18n.AppStrings.languageMenu, color = CowColors.TextPrimary) },
+                            onClick = {
+                                showOverflowMenu = false
+                                onToggleLanguage()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text(com.cowdrums.i18n.AppStrings.btUsbMidi, color = CowColors.AccentOrange, fontWeight = FontWeight.SemiBold) },
                             onClick = {
                                 showOverflowMenu = false
                                 onOpenMidiDialog()
