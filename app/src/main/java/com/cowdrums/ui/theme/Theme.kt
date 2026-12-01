@@ -6,39 +6,42 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 /**
- * Minimalist dark studio palette inspired by SF Drum Machine:
- * Matte charcoal surfaces with a single vivid orange accent (#EF6C00).
+ * Minimalist dark studio palette inspired by Spellchord:
+ * Deep charcoal/obsidian surfaces (#121212..#25252D) with Spellchord green (#68D391).
  */
 object CowColors {
-    val BgDark = Color(0xFF212529)
-    val SurfacePanel = Color(0xFF212529)
-    val SurfaceCard = Color(0xFF1B1E22)
-    val SurfaceElevated = Color(0xFF2B3036)
-    val BorderSubtle = Color(0xFF343A40)
+    val BgDark = Color(0xFF121212)
+    val SurfacePanel = Color(0xFF18181B)
+    val SurfaceCard = Color(0xFF1E1E24)
+    val SurfaceElevated = Color(0xFF25252D)
+    val BorderSubtle = Color(0xFF2E2E38)
 
-    val TextPrimary = Color(0xFFF1F3F5)
-    val TextSecondary = Color(0xFFA0A8B0)
-    val TextMuted = Color(0xFF6C757D)
+    val TextPrimary = Color(0xFFF4F4F6)
+    val TextSecondary = Color(0xFFA1A1AA)
+    val TextMuted = Color(0xFF71717A)
 
-    val AccentOrange = Color(0xFFEF6C00)
-    val AccentOrangeDim = Color(0xFFBF5600)
+    val AccentGreen = Color(0xFF68D391)
+    val AccentGreenDim = Color(0xFF3D9963)
+    val OnAccent = Color(0xFF0E1416)
     val AccentRed = Color(0xFFE53935)
 
-    // Backwards-compatible aliases mapped to the clean monochrome + orange system
-    val AccentAmber = AccentOrange
+    // Backwards-compatible aliases mapped to the dark + Spellchord green palette
+    val AccentOrange = AccentGreen
+    val AccentOrangeDim = AccentGreenDim
+    val AccentAmber = AccentGreen
     val AccentCoral = AccentRed
-    val AccentCyan = AccentOrange
-    val AccentGreen = AccentOrange
-    val AccentViolet = AccentOrange
-    val AccentPink = AccentOrange
+    val AccentCyan = AccentGreen
+    val AccentViolet = AccentGreen
+    val AccentPink = AccentGreen
 }
 
 private val CowDarkColorScheme = darkColorScheme(
-    primary = CowColors.AccentOrange,
-    onPrimary = Color.White,
-    secondary = CowColors.AccentOrange,
-    onSecondary = Color.White,
-    tertiary = CowColors.AccentOrange,
+    primary = CowColors.AccentGreen,
+    onPrimary = CowColors.OnAccent,
+    secondary = CowColors.AccentGreen,
+    onSecondary = CowColors.OnAccent,
+    tertiary = CowColors.AccentGreen,
+    onTertiary = CowColors.OnAccent,
     background = CowColors.BgDark,
     onBackground = CowColors.TextPrimary,
     surface = CowColors.SurfacePanel,

@@ -1,5 +1,9 @@
 package com.cowdrums.ui.screens
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,7 +36,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -41,6 +44,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -61,19 +66,23 @@ import com.cowdrums.model.SoundSource
 import com.cowdrums.ui.components.PadContextMenuDialog
 import com.cowdrums.ui.theme.CowColors
 import com.cowdrums.viewmodel.DrumMachineUiState
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
  * Minimalist drum pad screen modeled directly after SF Drum Machine:
  * - < 8. ROOM > kit switcher bar
  * - Compact tool strip (Clear, A/B/FILL, /16, Metronome, Rec dot)
- * - Clean dark charcoal pads with thin hairline borders, minimalist white line-art icons,
- *   right-click / corner-dot pad context menu (Sound/Kit/WAV, Choke/MIDI Learn/Repeat, Pattern actions)
+ * - Clean dark charcoal pads with subtle Spellchord green draw-phase highlight (zero recomposition lag)
  */
 @Composable
 fun PerformScreen(
     state: DrumMachineUiState,
+    stepFlow: StateFlow<Int>,
+    padFlashEvents: SharedFlow<DrumInstrument>,
     onTriggerPad: (DrumInstrument, Float) -> Unit,
     onSelectSlot: (PatternSlot) -> Unit,
     onTriggerFill: () -> Unit,
@@ -96,26 +105,44 @@ fun PerformScreen(
     onFillPadEveryN: (DrumInstrument, Int) -> Unit,
     onHumanizePadRow: (DrumInstrument) -> Unit
 ) {
-    val flashMap = remember { mutableStateMapOf<DrumInstrument, Long>() }
     var contextMenuPad by remember { mutableStateOf<DrumInstrument?>(null) }
-
-    LaunchedEffect(state.externalPadFlash) {
-        val ext = state.externalPadFlash
-        if (ext != null) {
-            flashMap[ext.first] = ext.second
-        }
-    }
-
-    LaunchedEffect(flashMap.size, state.externalPadFlash) {
-        if (flashMap.isNotEmpty()) {
-            delay(100)
-            val now = System.currentTimeMillis()
-            val expired = flashMap.filterValues { now - it > 90 }.keys.toList()
-            expired.forEach { flashMap.remove(it) }
-        }
-    }
-
     val activePattern = state.activePreset.patternFor(state.playingSlot)
+    val latestPattern by rememberUpdatedState(activePattern)
+    val latestIsPlaying by rememberUpdatedState(state.isPlaying)
+
+    val padAnimMap = remember {
+        DrumInstrument.ALL.associateWith { Animatable(0f) }
+    }
+    val flashScope = rememberCoroutineScope()
+    val padJobs = remember { HashMap<DrumInstrument, Job>(16) }
+
+    fun triggerPadFlash(inst: DrumInstrument) {
+        val anim = padAnimMap[inst] ?: return
+        padJobs[inst]?.cancel()
+        padJobs[inst] = flashScope.launch {
+            anim.snapTo(1f)
+            anim.animateTo(0f, animationSpec = tween(durationMillis = 85, easing = FastOutLinearInEasing))
+        }
+    }
+
+    LaunchedEffect(padFlashEvents) {
+        padFlashEvents.collect { inst ->
+            triggerPadFlash(inst)
+        }
+    }
+
+    LaunchedEffect(stepFlow) {
+        stepFlow.collect { step ->
+            if (latestIsPlaying && step >= 0) {
+                val pat = latestPattern
+                for (inst in DrumInstrument.ALL) {
+                    if (pat.velocityAt(inst, step) > 0) {
+                        triggerPadFlash(inst)
+                    }
+                }
+            }
+        }
+    }
     val kitTitle = when (val src = state.soundSource) {
         is SoundSource.BuiltIn -> "${src.kit.sf2Preset}. ${src.kit.displayName.uppercase()}"
         is SoundSource.SoundFont -> "${src.preset}. ${src.presetName.uppercase()}"
@@ -264,10 +291,6 @@ fun PerformScreen(
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     rowPads.forEach { inst ->
-                        val seqHit = state.isPlaying &&
-                            state.currentStep >= 0 &&
-                            activePattern.velocityAt(inst, state.currentStep) > 0
-                        val isLit = seqHit || flashMap.containsKey(inst)
                         val cfg = state.padConfigs[inst] ?: PadConfig(
                             chokeGroup = inst.chokeGroup,
                             midiInputNote = inst.gmNote
@@ -276,13 +299,12 @@ fun PerformScreen(
                             instrument = inst,
                             config = cfg,
                             bpm = state.bpm,
-                            isLit = isLit,
+                            flashAnim = padAnimMap.getValue(inst),
                             isMidiLearning = state.midiLearnInstrument == inst,
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxSize(),
                             onHit = { vel ->
-                                flashMap[inst] = System.currentTimeMillis()
                                 onTriggerPad(inst, vel)
                             },
                             onOpenMenu = { contextMenuPad = inst }
@@ -332,13 +354,13 @@ private fun MinimalSlotChip(label: String, active: Boolean, onClick: () -> Unit)
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .clip(RoundedCornerShape(6.dp))
-            .background(if (active) CowColors.AccentOrange else Color.Transparent)
+            .background(if (active) CowColors.AccentGreen else Color.Transparent)
             .clickable { onClick() }
             .padding(horizontal = 10.dp, vertical = 4.dp)
     ) {
         Text(
             text = label,
-            color = if (active) Color.White else CowColors.TextSecondary,
+            color = if (active) CowColors.OnAccent else CowColors.TextSecondary,
             fontSize = 12.sp,
             fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
         )
@@ -350,7 +372,7 @@ private fun MinimalDrumPad(
     instrument: DrumInstrument,
     config: PadConfig,
     bpm: Int,
-    isLit: Boolean,
+    flashAnim: Animatable<Float, AnimationVector1D>,
     isMidiLearning: Boolean,
     modifier: Modifier = Modifier,
     onHit: (Float) -> Unit,
@@ -388,18 +410,36 @@ private fun MinimalDrumPad(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(6.dp))
-            .background(
-                when {
-                    isMidiLearning -> CowColors.AccentOrange.copy(alpha = 0.28f)
-                    isLit -> CowColors.AccentOrange.copy(alpha = 0.24f)
-                    else -> CowColors.SurfaceCard
+            .drawBehind {
+                val cornerRadius = 6.dp.toPx()
+                val corner = CornerRadius(cornerRadius, cornerRadius)
+                val flash = flashAnim.value
+                drawRoundRect(
+                    color = if (isMidiLearning) {
+                        CowColors.AccentGreen.copy(alpha = 0.18f)
+                    } else {
+                        CowColors.SurfaceCard
+                    },
+                    cornerRadius = corner
+                )
+                if (flash > 0.01f && !isMidiLearning) {
+                    drawRoundRect(
+                        color = CowColors.AccentGreen.copy(alpha = 0.14f * flash),
+                        cornerRadius = corner
+                    )
                 }
-            )
-            .border(
-                width = if (isLit || isMidiLearning) 1.5.dp else 1.dp,
-                color = if (isLit || isMidiLearning) CowColors.AccentOrange else CowColors.BorderSubtle,
-                shape = RoundedCornerShape(6.dp)
-            )
+                val borderColor = when {
+                    isMidiLearning -> CowColors.AccentGreen
+                    flash > 0.01f -> CowColors.AccentGreen.copy(alpha = 0.25f + 0.75f * flash)
+                    else -> CowColors.BorderSubtle
+                }
+                val strokeWidth = if (isMidiLearning || flash > 0.05f) 1.5.dp.toPx() else 1.dp.toPx()
+                drawRoundRect(
+                    color = borderColor,
+                    cornerRadius = corner,
+                    style = Stroke(width = strokeWidth)
+                )
+            }
             .pointerInput(instrument) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -450,13 +490,13 @@ private fun MinimalDrumPad(
                         modifier = Modifier
                             .size(6.dp)
                             .clip(CircleShape)
-                            .background(CowColors.AccentOrange)
+                            .background(CowColors.AccentGreen)
                     )
                 }
                 if (config.noteRepeat != NoteRepeatRate.OFF) {
                     Text(
                         text = config.noteRepeat.label,
-                        color = CowColors.AccentOrange,
+                        color = CowColors.AccentGreen,
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -490,20 +530,20 @@ private fun MinimalDrumPad(
         ) {
             DrumLineIcon(
                 instrument = instrument,
-                tint = if (isLit || isMidiLearning) CowColors.AccentOrange else CowColors.TextPrimary,
+                tint = if (isMidiLearning) CowColors.AccentGreen else CowColors.TextPrimary,
                 modifier = Modifier.size(34.dp)
             )
             Spacer(Modifier.height(5.dp))
             Text(
                 text = label,
-                color = if (isLit || isMidiLearning) CowColors.AccentOrange else CowColors.TextSecondary,
+                color = if (isMidiLearning) CowColors.AccentGreen else CowColors.TextSecondary,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium
             )
             if (subtitle != null) {
                 Text(
                     text = subtitle,
-                    color = CowColors.AccentOrange,
+                    color = CowColors.AccentGreen,
                     fontSize = 9.5.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

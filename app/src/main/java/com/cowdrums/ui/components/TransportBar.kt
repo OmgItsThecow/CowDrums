@@ -347,7 +347,7 @@ fun TransportBar(
                                 .clickable { onTapTempo() }
                                 .padding(horizontal = 16.dp, vertical = 8.dp)
                         ) {
-                            Text(com.cowdrums.i18n.AppStrings.tapTempo, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text(com.cowdrums.i18n.AppStrings.tapTempo, color = CowColors.OnAccent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
                     }
 

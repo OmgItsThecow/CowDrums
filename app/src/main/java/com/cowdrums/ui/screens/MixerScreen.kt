@@ -31,6 +31,8 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,12 +49,15 @@ import com.cowdrums.model.MidiControllerProfiles
 import com.cowdrums.model.MixerEffectParam
 import com.cowdrums.ui.theme.CowColors
 import com.cowdrums.viewmodel.DrumMachineUiState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
 @Composable
 fun MixerScreen(
     state: DrumMachineUiState,
+    midiActivityFlow: StateFlow<String?> = MutableStateFlow(null),
     onUpdateChannel: (DrumInstrument, (ChannelMix) -> ChannelMix) -> Unit,
     onAudition: (DrumInstrument) -> Unit,
     onResetMixer: () -> Unit,
@@ -126,6 +131,7 @@ fun MixerScreen(
             item(key = "master_fx_rack") {
                 MasterFxRackCard(
                     state = state,
+                    midiActivityFlow = midiActivityFlow,
                     profileTitle = "${activeProfile.brand} ${activeProfile.model}",
                     hardwareSummary = if (AppStrings.isEs) activeProfile.hardwareSummaryEs else activeProfile.hardwareSummaryEn,
                     onUpdateEffect = onUpdateEffect,
@@ -184,6 +190,7 @@ fun MixerScreen(
 @Composable
 private fun MasterFxRackCard(
     state: DrumMachineUiState,
+    midiActivityFlow: StateFlow<String?>,
     profileTitle: String,
     hardwareSummary: String,
     onUpdateEffect: (MixerEffectParam, Float) -> Unit,
@@ -248,7 +255,7 @@ private fun MasterFxRackCard(
                 ) {
                     Text(
                         text = if (bypassed) "BYPASS" else "FX ON",
-                        color = if (bypassed) CowColors.AccentRed else Color.White,
+                        color = if (bypassed) CowColors.AccentRed else CowColors.OnAccent,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -312,16 +319,7 @@ private fun MasterFxRackCard(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            if (state.lastMidiActivity != null) {
-                Text(
-                    text = "${AppStrings.lastMidiInput}: ${state.lastMidiActivity}",
-                    color = CowColors.AccentOrange,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            MidiActivityBadge(midiActivityFlow)
         }
 
         HorizontalDivider(color = CowColors.BorderSubtle, thickness = 1.dp)
@@ -443,8 +441,8 @@ private fun FxParameterRow(
                     Text(
                         text = badgeText,
                         color = when {
-                            isLearning -> Color.White
-                            binding != null && binding.isAssigned -> CowColors.AccentCyan
+                            isLearning -> CowColors.OnAccent
+                            binding != null && binding.isAssigned -> CowColors.AccentGreen
                             else -> CowColors.TextMuted
                         },
                         fontSize = 9.5.sp,
@@ -642,9 +640,24 @@ private fun SmallToggleBadge(label: String, active: Boolean, color: Color, onCli
     ) {
         Text(
             text = label,
-            color = if (active) Color(0xFF0D0F14) else CowColors.TextSecondary,
+            color = if (active) CowColors.OnAccent else CowColors.TextSecondary,
             fontSize = 11.sp,
             fontWeight = FontWeight.Black
+        )
+    }
+}
+
+@Composable
+private fun MidiActivityBadge(midiActivityFlow: StateFlow<String?>) {
+    val activity by midiActivityFlow.collectAsState()
+    if (activity != null) {
+        Text(
+            text = "${AppStrings.lastMidiInput}: $activity",
+            color = CowColors.AccentGreen,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

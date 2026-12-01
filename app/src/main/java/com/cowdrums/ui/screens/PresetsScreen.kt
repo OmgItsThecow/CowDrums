@@ -238,7 +238,7 @@ fun PresetsScreen(
                         Icon(
                             imageVector = if (isPlaying) Icons.Default.Stop else Icons.Default.PlayArrow,
                             contentDescription = if (isPlaying) com.cowdrums.i18n.AppStrings.stop else com.cowdrums.i18n.AppStrings.play,
-                            tint = if (isCurrent) Color.White else CowColors.AccentOrange,
+                            tint = if (isCurrent) CowColors.OnAccent else CowColors.AccentOrange,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -347,7 +347,7 @@ private fun GenreChip(label: String, selected: Boolean, onClick: () -> Unit) {
     ) {
         Text(
             text = label,
-            color = if (selected) Color.White else CowColors.TextSecondary,
+            color = if (selected) CowColors.OnAccent else CowColors.TextSecondary,
             fontSize = 12.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
         )
@@ -399,7 +399,7 @@ fun SlotButton(
     ) {
         Text(
             text = label,
-            color = if (selected) Color.White else CowColors.TextSecondary,
+            color = if (selected) CowColors.OnAccent else CowColors.TextSecondary,
             fontWeight = FontWeight.SemiBold,
             fontSize = 12.sp
         )

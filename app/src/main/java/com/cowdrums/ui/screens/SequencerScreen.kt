@@ -34,6 +34,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,7 +44,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
@@ -57,16 +62,18 @@ import com.cowdrums.model.TimeSignature
 import com.cowdrums.ui.theme.CowColors
 import com.cowdrums.viewmodel.DrumMachineUiState
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
- * Minimalist charcoal + orange step sequencer grid matching SF Drum Machine,
+ * Minimalist dark + Spellchord green step sequencer grid,
  * with a per-instrument context menu (right-click, long-press, or '⋮') to auto-fill
  * each drum track across the full bar in multiple rhythmic timings or fill completely.
  */
 @Composable
 fun SequencerScreen(
     state: DrumMachineUiState,
+    stepFlow: StateFlow<Int>,
     onSelectSlot: (PatternSlot) -> Unit,
     onCycleStep: (DrumInstrument, Int) -> Unit,
     onAuditionInstrument: (DrumInstrument) -> Unit,
@@ -89,6 +96,7 @@ fun SequencerScreen(
     val hScroll = rememberScrollState()
     val vScroll = rememberScrollState()
     val scope = rememberCoroutineScope()
+    val currentStepState = stepFlow.collectAsState()
 
     Column(
         modifier = Modifier
@@ -178,34 +186,12 @@ fun SequencerScreen(
                 horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 for (step in 0 until pattern.stepCount) {
-                    val isBeatStart = step % ts.stepsPerBeat == 0
-                    val isPlayhead = state.isPlaying && state.currentStep == step
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .width(34.dp)
-                            .height(22.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(
-                                when {
-                                    isPlayhead -> CowColors.AccentOrange
-                                    isBeatStart -> CowColors.SurfaceElevated
-                                    else -> Color.Transparent
-                                }
-                            )
-                    ) {
-                        Text(
-                            text = "${step + 1}",
-                            color = when {
-                                isPlayhead -> Color.White
-                                isBeatStart -> CowColors.TextPrimary
-                                else -> CowColors.TextMuted
-                            },
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center
-                        )
-                    }
+                    SeqStepHeaderCell(
+                        step = step,
+                        isBeatStart = step % ts.stepsPerBeat == 0,
+                        isPlaying = state.isPlaying,
+                        currentStepState = currentStepState
+                    )
                 }
             }
         }
@@ -362,12 +348,11 @@ fun SequencerScreen(
                         for (step in 0 until pattern.stepCount) {
                             val vel = pattern.velocityAt(inst, step)
                             val isBeatGroupOdd = ((step / ts.stepsPerBeat) % 2) == 1
-                            val isPlayhead = state.isPlaying && state.currentStep == step
 
                             val cellBg = when (vel) {
-                                StepVelocity.ACCENT -> CowColors.AccentOrange
-                                StepVelocity.MEDIUM -> CowColors.AccentOrange.copy(alpha = 0.65f)
-                                StepVelocity.SOFT -> CowColors.AccentOrange.copy(alpha = 0.30f)
+                                StepVelocity.ACCENT -> CowColors.AccentGreen
+                                StepVelocity.MEDIUM -> CowColors.AccentGreen.copy(alpha = 0.60f)
+                                StepVelocity.SOFT -> CowColors.AccentGreen.copy(alpha = 0.25f)
                                 else -> if (isBeatGroupOdd) CowColors.SurfaceElevated.copy(alpha = 0.55f) else CowColors.SurfaceCard
                             }
 
@@ -379,16 +364,26 @@ fun SequencerScreen(
                                     .clip(RoundedCornerShape(5.dp))
                                     .background(cellBg)
                                     .border(
-                                        width = if (isPlayhead) 1.5.dp else 1.dp,
-                                        color = if (isPlayhead) Color.White else CowColors.BorderSubtle,
+                                        width = 1.dp,
+                                        color = CowColors.BorderSubtle,
                                         shape = RoundedCornerShape(5.dp)
                                     )
+                                    .drawWithContent {
+                                        drawContent()
+                                        if (state.isPlaying && currentStepState.value == step) {
+                                            drawRoundRect(
+                                                color = CowColors.AccentGreen,
+                                                cornerRadius = CornerRadius(5.dp.toPx(), 5.dp.toPx()),
+                                                style = Stroke(width = 1.6.dp.toPx())
+                                            )
+                                        }
+                                    }
                                     .clickable { onCycleStep(inst, step) }
                             ) {
                                 if (vel == StepVelocity.ACCENT) {
-                                    Text("●", color = Color.White, fontSize = 9.sp)
+                                    Text("●", color = CowColors.OnAccent, fontSize = 9.sp)
                                 } else if (vel == StepVelocity.SOFT) {
-                                    Text("○", color = Color.White.copy(alpha = 0.85f), fontSize = 9.sp)
+                                    Text("○", color = CowColors.TextPrimary.copy(alpha = 0.90f), fontSize = 9.sp)
                                 }
                             }
                         }
@@ -431,20 +426,56 @@ fun SequencerScreen(
 }
 
 @Composable
+private fun SeqStepHeaderCell(
+    step: Int,
+    isBeatStart: Boolean,
+    isPlaying: Boolean,
+    currentStepState: State<Int>
+) {
+    val isPlayhead = isPlaying && currentStepState.value == step
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .width(34.dp)
+            .height(22.dp)
+            .clip(RoundedCornerShape(4.dp))
+            .background(
+                when {
+                    isPlayhead -> CowColors.AccentGreen
+                    isBeatStart -> CowColors.SurfaceElevated
+                    else -> Color.Transparent
+                }
+            )
+    ) {
+        Text(
+            text = "${step + 1}",
+            color = when {
+                isPlayhead -> CowColors.OnAccent
+                isBeatStart -> CowColors.TextPrimary
+                else -> CowColors.TextMuted
+            },
+            fontSize = 10.sp,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
 private fun SeqPill(label: String, selected: Boolean, onClick: () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .height(30.dp)
             .clip(RoundedCornerShape(6.dp))
-            .background(if (selected) CowColors.AccentOrange else CowColors.BgDark)
-            .border(1.dp, if (selected) CowColors.AccentOrange else CowColors.BorderSubtle, RoundedCornerShape(6.dp))
+            .background(if (selected) CowColors.AccentGreen else CowColors.BgDark)
+            .border(1.dp, if (selected) CowColors.AccentGreen else CowColors.BorderSubtle, RoundedCornerShape(6.dp))
             .clickable { onClick() }
             .padding(horizontal = 9.dp)
     ) {
         Text(
             text = label,
-            color = if (selected) Color.White else CowColors.TextSecondary,
+            color = if (selected) CowColors.OnAccent else CowColors.TextSecondary,
             fontSize = 11.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
         )

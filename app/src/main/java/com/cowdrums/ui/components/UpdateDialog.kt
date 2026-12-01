@@ -190,7 +190,7 @@ fun UpdateDialog(
                         ) {
                             Text(
                                 text = if (updateInfo.downloadUrl != null) com.cowdrums.i18n.AppStrings.downloadAndInstall else com.cowdrums.i18n.AppStrings.openDownload,
-                                color = Color.White,
+                                color = CowColors.OnAccent,
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Bold
                             )

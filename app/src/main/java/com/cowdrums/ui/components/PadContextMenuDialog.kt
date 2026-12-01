@@ -150,7 +150,7 @@ fun PadContextMenuDialog(
                         ) {
                             Text(
                                 text = tab.label,
-                                color = if (selected) Color.White else CowColors.TextSecondary,
+                                color = if (selected) CowColors.OnAccent else CowColors.TextSecondary,
                                 fontSize = 12.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                             )
@@ -369,7 +369,7 @@ fun PadContextMenuDialog(
                             ) {
                                 Text(
                                     text = if (isMidiLearning) "Cancel" else "MIDI Learn",
-                                    color = if (isMidiLearning) Color.White else CowColors.AccentOrange,
+                                    color = if (isMidiLearning) CowColors.OnAccent else CowColors.AccentOrange,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -507,7 +507,7 @@ private fun SelectableChip(
     ) {
         Text(
             text = label,
-            color = if (selected) Color.White else CowColors.TextSecondary,
+            color = if (selected) CowColors.OnAccent else CowColors.TextSecondary,
             fontSize = 11.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1

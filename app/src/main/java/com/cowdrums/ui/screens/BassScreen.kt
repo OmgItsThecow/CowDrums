@@ -44,6 +44,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,18 +65,20 @@ import com.cowdrums.model.BassPreset
 import com.cowdrums.ui.theme.CowColors
 import com.cowdrums.viewmodel.DrumMachineUiState
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Bass keyboard & preset section modeled directly after SF Drum Machine:
  * - Framed charcoal header: < C01 > Octave | < 32. ACOUSTIC BASS > Bass Preset (tap for full list)
  * - Tool strip: Trash (clear bassline), /16, Metronome, Rec dot
- * - Vivid orange Bass Volume slider
- * - Clean playable 1-octave piano keyboard (C..B) with live bassline recording
+ * - Octave View Position & Bass Volume sliders
+ * - Clean playable 3-octave piano keyboard (C1..B3) with live bassline recording
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BassScreen(
     state: DrumMachineUiState,
+    stepFlow: StateFlow<Int>,
     onTriggerBassNote: (Int) -> Unit,
     onSelectBassPreset: (BassPreset) -> Unit,
     onStepBassPreset: (Int) -> Unit,
@@ -112,9 +117,13 @@ fun BassScreen(
     }
 
     val activePattern = state.activePreset.patternFor(state.playingSlot)
-    val seqPlayingMidi = if (state.isPlaying && state.currentStep >= 0) {
-        activePattern.bassNotes[state.currentStep]
-    } else null
+    val currentStepState = stepFlow.collectAsState()
+    val seqPlayingMidiState = remember(activePattern, state.isPlaying) {
+        derivedStateOf {
+            val s = currentStepState.value
+            if (state.isPlaying && s >= 0) activePattern.bassNotes[s] else null
+        }
+    }
 
     // Build all 21 white keys (C1..B3) and 15 black keys
     val octaveWhites = listOf(0 to "C", 2 to "D", 4 to "E", 5 to "F", 7 to "G", 9 to "A", 11 to "B")
@@ -370,77 +379,38 @@ fun BassScreen(
                     // White keys row (21 keys: C1..B3)
                     Row(modifier = Modifier.fillMaxSize()) {
                         allWhiteKeys.forEach { (midi, label, _) ->
-                            val lit = lastPressedMidi == midi || seqPlayingMidi == midi
-                            Box(
+                            BassWhiteKey(
+                                midi = midi,
+                                label = label,
+                                isPressed = lastPressedMidi == midi,
+                                seqPlayingMidiState = seqPlayingMidiState,
                                 modifier = Modifier
                                     .width(whiteKeyWidth)
-                                    .fillMaxHeight()
-                                    .padding(horizontal = 1.dp)
-                                    .clip(RoundedCornerShape(bottomStart = 6.dp, bottomEnd = 6.dp))
-                                    .background(
-                                        if (lit) CowColors.AccentOrange.copy(alpha = 0.85f)
-                                        else Color(0xFFECEFF1)
-                                    )
-                                    .pointerInput(midi) {
-                                        detectTapGestures(
-                                            onPress = {
-                                                lastPressedMidi = midi
-                                                onTriggerBassNote(midi)
-                                            }
-                                        )
-                                    }
-                                    .padding(bottom = 12.dp),
-                                contentAlignment = Alignment.BottomCenter
-                            ) {
-                                Text(
-                                    text = label,
-                                    color = if (lit) Color.White else if (label.startsWith("C")) CowColors.AccentOrangeDim else Color(0xFF212529),
-                                    fontSize = 14.sp,
-                                    fontWeight = if (label.startsWith("C")) FontWeight.Bold else FontWeight.Medium
-                                )
-                            }
+                                    .fillMaxHeight(),
+                                onPress = {
+                                    lastPressedMidi = midi
+                                    onTriggerBassNote(midi)
+                                }
+                            )
                         }
                     }
 
                     // Black keys overlay (15 keys across C1..B3)
                     allBlackKeys.forEach { (midi, label, posUnits) ->
-                        val lit = lastPressedMidi == midi || seqPlayingMidi == midi
-                        Box(
+                        BassBlackKey(
+                            midi = midi,
+                            label = label,
+                            isPressed = lastPressedMidi == midi,
+                            seqPlayingMidiState = seqPlayingMidiState,
                             modifier = Modifier
                                 .offset(x = whiteKeyWidth * posUnits)
                                 .width(blackKeyWidth)
-                                .fillMaxHeight(0.58f)
-                                .clip(RoundedCornerShape(bottomStart = 5.dp, bottomEnd = 5.dp))
-                                .background(
-                                    if (lit) {
-                                        Brush.verticalGradient(listOf(CowColors.AccentOrange, CowColors.AccentOrangeDim))
-                                    } else {
-                                        Brush.verticalGradient(listOf(Color(0xFF2B2F34), Color(0xFF0A0C0E)))
-                                    }
-                                )
-                                .border(
-                                    1.dp,
-                                    Color(0xFF000000),
-                                    RoundedCornerShape(bottomStart = 5.dp, bottomEnd = 5.dp)
-                                )
-                                .pointerInput(midi) {
-                                    detectTapGestures(
-                                        onPress = {
-                                            lastPressedMidi = midi
-                                            onTriggerBassNote(midi)
-                                        }
-                                    )
-                                }
-                                .padding(bottom = 10.dp),
-                            contentAlignment = Alignment.BottomCenter
-                        ) {
-                            Text(
-                                text = label,
-                                color = Color.White,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
+                                .fillMaxHeight(0.58f),
+                            onPress = {
+                                lastPressedMidi = midi
+                                onTriggerBassNote(midi)
+                            }
+                        )
                     }
                 }
             }
@@ -516,5 +486,82 @@ fun BassScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun BassWhiteKey(
+    midi: Int,
+    label: String,
+    isPressed: Boolean,
+    seqPlayingMidiState: State<Int?>,
+    modifier: Modifier,
+    onPress: () -> Unit
+) {
+    val lit = isPressed || seqPlayingMidiState.value == midi
+    Box(
+        modifier = modifier
+            .padding(horizontal = 1.dp)
+            .clip(RoundedCornerShape(bottomStart = 6.dp, bottomEnd = 6.dp))
+            .background(
+                if (lit) CowColors.AccentGreen.copy(alpha = 0.88f)
+                else Color(0xFFECEFF1)
+            )
+            .pointerInput(midi) {
+                detectTapGestures(
+                    onPress = { onPress() }
+                )
+            }
+            .padding(bottom = 12.dp),
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Text(
+            text = label,
+            color = if (lit) CowColors.OnAccent else if (label.startsWith("C")) CowColors.AccentGreenDim else CowColors.BgDark,
+            fontSize = 14.sp,
+            fontWeight = if (label.startsWith("C")) FontWeight.Bold else FontWeight.Medium
+        )
+    }
+}
+
+@Composable
+private fun BassBlackKey(
+    midi: Int,
+    label: String,
+    isPressed: Boolean,
+    seqPlayingMidiState: State<Int?>,
+    modifier: Modifier,
+    onPress: () -> Unit
+) {
+    val lit = isPressed || seqPlayingMidiState.value == midi
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(bottomStart = 5.dp, bottomEnd = 5.dp))
+            .background(
+                if (lit) {
+                    Brush.verticalGradient(listOf(CowColors.AccentGreen, CowColors.AccentGreenDim))
+                } else {
+                    Brush.verticalGradient(listOf(Color(0xFF2B2F34), Color(0xFF0A0C0E)))
+                }
+            )
+            .border(
+                1.dp,
+                Color(0xFF000000),
+                RoundedCornerShape(bottomStart = 5.dp, bottomEnd = 5.dp)
+            )
+            .pointerInput(midi) {
+                detectTapGestures(
+                    onPress = { onPress() }
+                )
+            }
+            .padding(bottom = 10.dp),
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Text(
+            text = label,
+            color = if (lit) CowColors.OnAccent else Color.White,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium
+        )
     }
 }

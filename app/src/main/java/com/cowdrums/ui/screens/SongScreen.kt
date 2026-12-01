@@ -100,7 +100,7 @@ fun SongScreen(
                         ) {
                             Text(
                                 text = "${idx + 1}/${state.songSections.size}",
-                                color = Color.White,
+                                color = CowColors.OnAccent,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -224,7 +224,7 @@ fun SongScreen(
             onClick = onAddCurrentPreset,
             shape = CircleShape,
             containerColor = CowColors.AccentOrange,
-            contentColor = Color.White,
+            contentColor = CowColors.OnAccent,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(18.dp)
