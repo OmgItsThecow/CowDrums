@@ -440,7 +440,7 @@ internal object PresetLibraryPart1 {
                 KICK  to "X...|..x.|....|..x.",
                 CLAP  to "....|....|X...|....",
                 SNARE to "....|....|x...|..g.",
-                CHH   to "x.x.|xxxx|x.x.|x.xx",
+                CHH   to "x.x.|xxxx|x.x.|..xx",
                 OHH   to "....|....|....|x..."
             ),
             varB = fromAscii(16,
