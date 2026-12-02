@@ -29,6 +29,8 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,6 +56,8 @@ import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cowdrums.model.BuiltInKit
@@ -61,6 +65,7 @@ import com.cowdrums.model.DrumInstrument
 import com.cowdrums.model.GmDrumCatalog
 import com.cowdrums.model.NoteRepeatRate
 import com.cowdrums.model.PadConfig
+import com.cowdrums.model.PadGridLayout
 import com.cowdrums.model.PatternSlot
 import com.cowdrums.model.SoundSource
 import com.cowdrums.ui.components.PadContextMenuDialog
@@ -75,8 +80,8 @@ import kotlinx.coroutines.launch
 /**
  * Minimalist drum pad screen modeled directly after SF Drum Machine:
  * - < 8. ROOM > kit switcher bar
- * - Compact tool strip (Clear, A/B/FILL, /16, Metronome, Rec dot)
- * - Clean dark charcoal pads with subtle Spellchord green draw-phase highlight (zero recomposition lag)
+ * - Compact tool strip (Clear, A/B/FILL, /16, Metronome, Rec dot, Grid Layout, Edit Pads)
+ * - Configurable dark charcoal pad grid (4x3, 3x4, 2x4, 2x2, 1x1, etc.) with Spellchord draw-phase highlight
  */
 @Composable
 fun PerformScreen(
@@ -92,6 +97,8 @@ fun PerformScreen(
     onPrevKit: () -> Unit,
     onNextKit: () -> Unit,
     onOpenKitPicker: () -> Unit,
+    onSelectPadGridLayout: (PadGridLayout) -> Unit,
+    onStepPadGridPage: (Int) -> Unit,
     onSelectPadGmSound: (DrumInstrument, Int) -> Unit,
     onSelectPadKitOverride: (DrumInstrument, BuiltInKit) -> Unit,
     onPickCustomWavForPad: (DrumInstrument) -> Unit,
@@ -107,6 +114,7 @@ fun PerformScreen(
 ) {
     var contextMenuPad by remember { mutableStateOf<DrumInstrument?>(null) }
     var editPadsMode by remember { mutableStateOf(false) }
+    var showLayoutMenu by remember { mutableStateOf(false) }
     val activePattern = state.activePreset.patternFor(state.playingSlot)
     val latestPattern by rememberUpdatedState(activePattern)
     val latestIsPlaying by rememberUpdatedState(state.isPlaying)
@@ -269,7 +277,50 @@ fun PerformScreen(
                     )
                 }
 
-                // Intentional Pad Edit Mode toggle (replaces accidental corner '...' buttons)
+                // Grid Layout Picker (4x3, 3x4, 2x4, 2x2, 1x1, etc.)
+                Box {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(CowColors.SurfaceElevated)
+                            .border(1.dp, CowColors.BorderSubtle, RoundedCornerShape(6.dp))
+                            .clickable { showLayoutMenu = true }
+                            .padding(horizontal = 7.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = state.padGridLayout.label,
+                            color = CowColors.AccentGreen,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = showLayoutMenu,
+                        onDismissRequest = { showLayoutMenu = false },
+                        containerColor = CowColors.SurfaceElevated
+                    ) {
+                        PadGridLayout.entries.forEach { layoutOption ->
+                            val selected = layoutOption == state.padGridLayout
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = "${layoutOption.label}  (${layoutOption.perPage} ${if (layoutOption.perPage == 1) "pad" else "pads"})",
+                                        color = if (selected) CowColors.AccentGreen else CowColors.TextPrimary,
+                                        fontSize = 12.5.sp,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                },
+                                onClick = {
+                                    showLayoutMenu = false
+                                    onSelectPadGridLayout(layoutOption)
+                                }
+                            )
+                        }
+                    }
+                }
+
+                // Intentional Pad Edit Mode toggle
                 IconButton(
                     onClick = { editPadsMode = !editPadsMode },
                     modifier = Modifier
@@ -287,12 +338,75 @@ fun PerformScreen(
             }
         }
 
-        // 12 Clean Monochrome Charcoal Pads (4 columns x 3 rows — toggle Tune icon to edit pad)
         val padOrder = listOf(
             DrumInstrument.KICK, DrumInstrument.SNARE, DrumInstrument.CHH, DrumInstrument.OHH,
             DrumInstrument.HIGH_TOM, DrumInstrument.MID_TOM, DrumInstrument.LOW_TOM, DrumInstrument.RIDE,
             DrumInstrument.RIM, DrumInstrument.CLAP, DrumInstrument.CRASH, DrumInstrument.PERC
         )
+
+        val layout = state.padGridLayout
+        val perPage = layout.perPage.coerceAtLeast(1)
+        val totalPages = ((padOrder.size + perPage - 1) / perPage).coerceAtLeast(1)
+        val safePage = state.padGridPage.coerceIn(0, totalPages - 1)
+        val visiblePads = padOrder.drop(safePage * perPage).take(perPage)
+
+        if (totalPages > 1) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(28.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(CowColors.SurfaceCard)
+                    .border(1.dp, CowColors.BorderSubtle, RoundedCornerShape(6.dp))
+                    .padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                IconButton(
+                    onClick = { onStepPadGridPage(-1) },
+                    modifier = Modifier.size(26.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                        contentDescription = "Previous Pad Bank",
+                        tint = CowColors.TextSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Text(
+                    text = "BANK ${safePage + 1} / $totalPages  (${visiblePads.firstOrNull()?.displayName ?: ""}${if (visiblePads.size > 1) " – ${visiblePads.last().displayName}" else ""})",
+                    color = CowColors.TextSecondary,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                IconButton(
+                    onClick = { onStepPadGridPage(1) },
+                    modifier = Modifier.size(26.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = "Next Pad Bank",
+                        tint = CowColors.TextSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+
+        val iconSize = when {
+            perPage <= 2 -> 56.dp
+            perPage <= 4 -> 46.dp
+            perPage <= 8 -> 38.dp
+            else -> 32.dp
+        }
+        val labelSize = when {
+            perPage <= 2 -> 17.sp
+            perPage <= 4 -> 14.sp
+            perPage <= 8 -> 13.sp
+            else -> 12.sp
+        }
 
         Column(
             modifier = Modifier
@@ -300,7 +414,8 @@ fun PerformScreen(
                 .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            padOrder.chunked(4).forEach { rowPads ->
+            val rowsList = visiblePads.chunked(layout.cols)
+            rowsList.forEach { rowPads ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -318,6 +433,8 @@ fun PerformScreen(
                             bpm = state.bpm,
                             flashAnim = padAnimMap.getValue(inst),
                             isMidiLearning = state.midiLearnInstrument == inst,
+                            iconSize = iconSize,
+                            labelSize = labelSize,
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxSize(),
@@ -331,6 +448,9 @@ fun PerformScreen(
                             },
                             onOpenMenu = { contextMenuPad = inst }
                         )
+                    }
+                    repeat((layout.cols - rowPads.size).coerceAtLeast(0)) {
+                        Spacer(Modifier.weight(1f))
                     }
                 }
             }
@@ -396,6 +516,8 @@ private fun MinimalDrumPad(
     bpm: Int,
     flashAnim: Animatable<Float, AnimationVector1D>,
     isMidiLearning: Boolean,
+    iconSize: Dp = 34.dp,
+    labelSize: TextUnit = 12.sp,
     modifier: Modifier = Modifier,
     onHit: (Float) -> Unit,
     onOpenMenu: () -> Unit
@@ -530,13 +652,13 @@ private fun MinimalDrumPad(
             DrumLineIcon(
                 instrument = instrument,
                 tint = if (isMidiLearning) CowColors.AccentGreen else CowColors.TextPrimary,
-                modifier = Modifier.size(34.dp)
+                modifier = Modifier.size(iconSize)
             )
             Spacer(Modifier.height(5.dp))
             Text(
                 text = label,
                 color = if (isMidiLearning) CowColors.AccentGreen else CowColors.TextSecondary,
-                fontSize = 12.sp,
+                fontSize = labelSize,
                 fontWeight = FontWeight.Medium
             )
             if (subtitle != null) {

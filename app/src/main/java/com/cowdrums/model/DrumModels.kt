@@ -185,6 +185,31 @@ enum class BuiltInKit(
 }
 
 @Serializable
+enum class PadGridLayout(
+    val cols: Int,
+    val rows: Int
+) {
+    GRID_4X3(4, 3),
+    GRID_3X4(3, 4),
+    GRID_6X2(6, 2),
+    GRID_2X6(2, 6),
+    GRID_3X3(3, 3),
+    GRID_4X2(4, 2),
+    GRID_2X4(2, 4),
+    GRID_3X2(3, 2),
+    GRID_2X3(2, 3),
+    GRID_2X2(2, 2),
+    GRID_4X1(4, 1),
+    GRID_1X4(1, 4),
+    GRID_2X1(2, 1),
+    GRID_1X2(1, 2),
+    GRID_1X1(1, 1);
+
+    val perPage: Int get() = cols * rows
+    val label: String get() = "${cols}×${rows}"
+}
+
+@Serializable
 enum class BassPreset(
     val gmProgram: Int,
     val displayName: String,

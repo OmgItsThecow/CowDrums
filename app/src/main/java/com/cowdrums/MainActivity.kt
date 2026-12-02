@@ -205,7 +205,7 @@ fun CowDrumsApp(vm: DrumMachineViewModel = viewModel()) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(CowColors.BgDark)
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -215,8 +215,8 @@ fun CowDrumsApp(vm: DrumMachineViewModel = viewModel()) {
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(46.dp)
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .height(38.dp)
+                                    .clip(RoundedCornerShape(6.dp))
                                     .background(if (selected) CowColors.AccentGreen else Color.Transparent)
                                     .clickable { activeMode = mode }
                             ) {
@@ -224,7 +224,7 @@ fun CowDrumsApp(vm: DrumMachineViewModel = viewModel()) {
                                     imageVector = mode.icon,
                                     contentDescription = mode.title,
                                     tint = if (selected) CowColors.OnAccent else CowColors.TextPrimary,
-                                    modifier = Modifier.size(28.dp)
+                                    modifier = Modifier.size(22.dp)
                                 )
                             }
                         }
@@ -285,6 +285,8 @@ fun CowDrumsApp(vm: DrumMachineViewModel = viewModel()) {
                         onPrevKit = { vm.stepBuiltInKit(-1) },
                         onNextKit = { vm.stepBuiltInKit(1) },
                         onOpenKitPicker = { showKitSheet = true },
+                        onSelectPadGridLayout = vm::setPadGridLayout,
+                        onStepPadGridPage = vm::stepPadGridPage,
                         onSelectPadGmSound = vm::setPadGmSound,
                         onSelectPadKitOverride = vm::setPadKitOverride,
                         onPickCustomWavForPad = { inst ->
