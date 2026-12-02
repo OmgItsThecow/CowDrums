@@ -33,8 +33,10 @@ class DrumAudioEngine(
 ) {
     companion object {
         const val SAMPLE_RATE = BuiltInKitSynthesizer.SAMPLE_RATE
-        private const val BUFFER_FRAMES = 512
+        private const val BASE_BUFFER_FRAMES = 512
+        private const val FALLBACK_BUFFER_FRAMES = 1024
         private const val MAX_VOICES = 32
+        private const val LOW_CPU_VOICES = 16
         private const val BASS_CHOKE_GROUP = 99
     }
 
@@ -101,6 +103,8 @@ class DrumAudioEngine(
     private val bassQueue = ConcurrentLinkedQueue<BassTrigger>()
     private val voices = Array(MAX_VOICES) { Voice() }
     private var voiceCursor = 0
+    @Volatile
+    private var activeMaxVoices = MAX_VOICES
 
     private var audioThread: Thread? = null
     private val currentStepAtomic = AtomicInteger(-1)
@@ -185,16 +189,14 @@ class DrumAudioEngine(
 
     fun currentStep(): Int = currentStepAtomic.get()
 
-    private fun audioLoop() {
-        Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
-
+    private fun buildAudioTrack(bufferFrames: Int): AudioTrack {
         val minBufBytes = AudioTrack.getMinBufferSize(
             SAMPLE_RATE,
             AudioFormat.CHANNEL_OUT_STEREO,
             AudioFormat.ENCODING_PCM_16BIT
-        ).coerceAtLeast(BUFFER_FRAMES * 4)
+        ).coerceAtLeast(bufferFrames * 4)
 
-        val track = AudioTrack.Builder()
+        return AudioTrack.Builder()
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -212,8 +214,17 @@ class DrumAudioEngine(
             .setTransferMode(AudioTrack.MODE_STREAM)
             .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
             .build()
+    }
 
-        val pcmBuffer = ShortArray(BUFFER_FRAMES * 2)
+    private fun audioLoop() {
+        Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
+
+        var activeBufferFrames = BASE_BUFFER_FRAMES
+        var track = buildAudioTrack(activeBufferFrames)
+        var pcmBuffer = ShortArray(activeBufferFrames * 2)
+        var lastUnderruns = 0
+        var overloadStreak = 0
+        var healthyStreak = 0
 
         var stepIndex = 0
         var barCounter = 0
@@ -227,6 +238,7 @@ class DrumAudioEngine(
             track.play()
 
             while (running.get()) {
+                val renderStartNs = System.nanoTime()
                 // Drain manual pad and bass triggers immediately at buffer start
                 while (true) {
                     val hit = padQueue.poll() ?: break
@@ -250,7 +262,7 @@ class DrumAudioEngine(
                 }
                 wasPlaying = isPlay
 
-                for (frame in 0 until BUFFER_FRAMES) {
+                for (frame in 0 until activeBufferFrames) {
                     if (isPlay && snap != null) {
                         if (framesUntilNextStep <= 0.0) {
                             // Resolve active preset and pattern
@@ -361,7 +373,47 @@ class DrumAudioEngine(
                     pcmBuffer[frame * 2 + 1] = (softR * 32767f).toInt().coerceIn(-32768, 32767).toShort()
                 }
 
+                val renderElapsedNs = System.nanoTime() - renderStartNs
                 track.write(pcmBuffer, 0, pcmBuffer.size)
+
+                val budgetNs = (activeBufferFrames * 1_000_000_000L) / SAMPLE_RATE
+                val currentUnderruns = track.underrunCount
+                val hadUnderrun = currentUnderruns > lastUnderruns
+                lastUnderruns = currentUnderruns
+
+                if (hadUnderrun || renderElapsedNs > (budgetNs * 3L) / 4L) {
+                    overloadStreak++
+                    healthyStreak = 0
+                    if (overloadStreak >= 4) {
+                        overloadStreak = 0
+                        if (activeMaxVoices > LOW_CPU_VOICES) {
+                            activeMaxVoices = LOW_CPU_VOICES
+                            for (i in LOW_CPU_VOICES until MAX_VOICES) {
+                                voices[i].active = false
+                            }
+                            voiceCursor %= LOW_CPU_VOICES
+                        } else if (activeBufferFrames < FALLBACK_BUFFER_FRAMES) {
+                            activeBufferFrames = FALLBACK_BUFFER_FRAMES
+                            pcmBuffer = ShortArray(activeBufferFrames * 2)
+                            runCatching {
+                                track.stop()
+                                track.release()
+                            }
+                            track = buildAudioTrack(activeBufferFrames)
+                            track.play()
+                            lastUnderruns = track.underrunCount
+                        }
+                    }
+                } else if (renderElapsedNs < (budgetNs * 45L) / 100L) {
+                    overloadStreak = 0
+                    healthyStreak++
+                    if (healthyStreak >= 120 && activeMaxVoices < MAX_VOICES && activeBufferFrames == BASE_BUFFER_FRAMES) {
+                        activeMaxVoices = MAX_VOICES
+                        healthyStreak = 0
+                    }
+                } else {
+                    overloadStreak = 0
+                }
             }
         } finally {
             runCatching {
@@ -513,19 +565,20 @@ class DrumAudioEngine(
         gainR: Float,
         chokeGroup: Int
     ) {
+        val limit = activeMaxVoices
         // Prefer an inactive slot; otherwise steal oldest round-robin
         var target: Voice? = null
-        for (i in 0 until MAX_VOICES) {
-            val idx = (voiceCursor + i) % MAX_VOICES
+        for (i in 0 until limit) {
+            val idx = (voiceCursor + i) % limit
             if (!voices[idx].active) {
                 target = voices[idx]
-                voiceCursor = (idx + 1) % MAX_VOICES
+                voiceCursor = (idx + 1) % limit
                 break
             }
         }
         if (target == null) {
-            target = voices[voiceCursor]
-            voiceCursor = (voiceCursor + 1) % MAX_VOICES
+            target = voices[voiceCursor % limit]
+            voiceCursor = (voiceCursor + 1) % limit
         }
         target.active = true
         target.samples = samples
