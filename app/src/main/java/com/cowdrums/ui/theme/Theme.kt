@@ -20,8 +20,8 @@ object CowColors {
     val TextSecondary = Color(0xFFA1A1AA)
     val TextMuted = Color(0xFF71717A)
 
-    val AccentGreen = Color(0xFF68D391)
-    val AccentGreenDim = Color(0xFF3D9963)
+    val AccentGreen = Color(0xFF4FD1C5)
+    val AccentGreenDim = Color(0xFF319795)
     val OnAccent = Color(0xFF0E1416)
     val AccentRed = Color(0xFFE53935)
 

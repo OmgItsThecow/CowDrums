@@ -373,7 +373,7 @@ private fun FxParameterRow(
         MixerEffectParam.FILTER_CUTOFF, MixerEffectParam.FILTER_RESONANCE -> CowColors.AccentCyan
         MixerEffectParam.REVERB_MIX, MixerEffectParam.DELAY_MIX, MixerEffectParam.DELAY_FEEDBACK -> CowColors.AccentOrange
         MixerEffectParam.DRIVE -> CowColors.AccentCoral
-        MixerEffectParam.MASTER_VOLUME -> Color(0xFF66BB6A)
+        MixerEffectParam.MASTER_VOLUME -> CowColors.AccentGreen
     }
 
     Column(modifier = Modifier.fillMaxWidth()) {
