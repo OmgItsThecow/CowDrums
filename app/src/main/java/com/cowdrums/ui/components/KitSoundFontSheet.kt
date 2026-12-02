@@ -50,9 +50,6 @@ fun KitSoundFontSheet(
     state: DrumMachineUiState,
     onDismiss: () -> Unit,
     onSelectBuiltInKit: (BuiltInKit) -> Unit,
-    onImportSoundFontClick: () -> Unit,
-    onSelectSoundFontPreset: (LoadedSoundFont, Int, Int, String) -> Unit,
-    onDeleteSoundFont: (LoadedSoundFont) -> Unit,
     onToggleLockKit: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -68,36 +65,18 @@ fun KitSoundFontSheet(
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 24.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = com.cowdrums.i18n.AppStrings.kitsAndSoundFonts,
-                        color = CowColors.TextPrimary,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
-                    )
-                    Text(
-                        text = com.cowdrums.i18n.AppStrings.kitsAndSoundFontsSub,
-                        color = CowColors.TextSecondary,
-                        fontSize = 12.sp
-                    )
-                }
-                Button(
-                    onClick = onImportSoundFontClick,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = CowColors.AccentCyan,
-                        contentColor = Color(0xFF0A1014)
-                    ),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(com.cowdrums.i18n.AppStrings.loadSf2Short, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                }
+            Column {
+                Text(
+                    text = com.cowdrums.i18n.AppStrings.builtInStudioKits,
+                    color = CowColors.TextPrimary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp
+                )
+                Text(
+                    text = com.cowdrums.i18n.AppStrings.chooseKit,
+                    color = CowColors.TextSecondary,
+                    fontSize = 12.sp
+                )
             }
 
             Spacer(Modifier.height(10.dp))
@@ -137,101 +116,6 @@ fun KitSoundFontSheet(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                // Imported SoundFonts section
-                if (state.loadedSoundFonts.isNotEmpty()) {
-                    item {
-                        Text(
-                            text = com.cowdrums.i18n.AppStrings.importedSoundFonts,
-                            color = CowColors.AccentCyan,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp
-                        )
-                    }
-                    items(state.loadedSoundFonts, key = { it.fileName }) { sf ->
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(CowColors.SurfaceCard)
-                                .border(1.dp, CowColors.BorderSubtle, RoundedCornerShape(12.dp))
-                                .padding(10.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        Icons.Default.AudioFile,
-                                        contentDescription = null,
-                                        tint = CowColors.AccentCyan,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        text = sf.displayName,
-                                        color = CowColors.TextPrimary,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp
-                                    )
-                                }
-                                IconButton(
-                                    onClick = { onDeleteSoundFont(sf) },
-                                    modifier = Modifier.size(28.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Default.Delete,
-                                        contentDescription = "Delete SF2",
-                                        tint = CowColors.TextMuted,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.height(6.dp))
-                            sf.presets.take(12).forEach { p ->
-                                val active = (state.soundSource as? SoundSource.SoundFont)?.let {
-                                    it.fileName == sf.fileName && it.bank == p.bank && it.preset == p.preset
-                                } == true
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(
-                                            if (active) CowColors.AccentCyan.copy(alpha = 0.18f)
-                                            else Color.Transparent
-                                        )
-                                        .clickable {
-                                            onSelectSoundFontPreset(sf, p.bank, p.preset, p.name)
-                                            onDismiss()
-                                        }
-                                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(
-                                        text = "[B${p.bank}:P${p.preset}] ${p.name}",
-                                        color = if (active) CowColors.AccentCyan else CowColors.TextPrimary,
-                                        fontSize = 12.sp,
-                                        fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
-                                    )
-                                    if (active) {
-                                        Icon(
-                                            Icons.Default.CheckCircle,
-                                            contentDescription = null,
-                                            tint = CowColors.AccentCyan,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    item {
-                        HorizontalDivider(color = CowColors.BorderSubtle, modifier = Modifier.padding(vertical = 4.dp))
-                    }
-                }
 
                 // Built-in kits
                 item {

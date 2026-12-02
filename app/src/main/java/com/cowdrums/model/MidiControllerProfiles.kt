@@ -70,7 +70,6 @@ object MidiControllerProfiles {
         MixerEffectParam.DELAY_MIX to MidiControlBinding(33, "Knob 4"),
         MixerEffectParam.DELAY_FEEDBACK to MidiControlBinding(34, "Knob 5"),
         MixerEffectParam.DRIVE to MidiControlBinding(35, "Knob 6"),
-        MixerEffectParam.COMP_PUNCH to MidiControlBinding(36, "Knob 7"),
         MixerEffectParam.MASTER_VOLUME to MidiControlBinding(37, "Knob 8")
     )
 
@@ -82,7 +81,6 @@ object MidiControllerProfiles {
         MixerEffectParam.DELAY_MIX to MidiControlBinding(33, "Knob 4"),
         MixerEffectParam.DELAY_FEEDBACK to MidiControlBinding(34, "Knob 5"),
         MixerEffectParam.DRIVE to MidiControlBinding(1, "Mod Wheel"),
-        MixerEffectParam.COMP_PUNCH to MidiControlBinding(36, "Knob 7"),
         MixerEffectParam.MASTER_VOLUME to MidiControlBinding(37, "Knob 8")
     )
 
@@ -94,7 +92,6 @@ object MidiControllerProfiles {
         MixerEffectParam.DELAY_MIX to MidiControlBinding(33, "Knob 4"),
         MixerEffectParam.DELAY_FEEDBACK to MidiControlBinding(34, "Knob 5"),
         MixerEffectParam.DRIVE to MidiControlBinding(35, "Knob 6"),
-        MixerEffectParam.COMP_PUNCH to MidiControlBinding(36, "Knob 7"),
         MixerEffectParam.MASTER_VOLUME to MidiControlBinding(37, "Knob 8")
     )
 
@@ -106,7 +103,6 @@ object MidiControllerProfiles {
         MixerEffectParam.DELAY_MIX to MidiControlBinding(66, "Switch C"),
         MixerEffectParam.DELAY_FEEDBACK to MidiControlBinding(93, "CC 93"),
         MixerEffectParam.DRIVE to MidiControlBinding(67, "Switch D"),
-        MixerEffectParam.COMP_PUNCH to MidiControlBinding(72, "CC 72"),
         MixerEffectParam.MASTER_VOLUME to MidiControlBinding(7, "Vol Pedal")
     )
 
@@ -118,7 +114,6 @@ object MidiControllerProfiles {
         MixerEffectParam.DELAY_MIX to MidiControlBinding(4, "Knob K4"),
         MixerEffectParam.DELAY_FEEDBACK to MidiControlBinding(5, "Knob K5"),
         MixerEffectParam.DRIVE to MidiControlBinding(6, "Knob K6"),
-        MixerEffectParam.COMP_PUNCH to MidiControlBinding(7, "Knob K7"),
         MixerEffectParam.MASTER_VOLUME to MidiControlBinding(8, "Knob K8")
     )
 
@@ -130,7 +125,6 @@ object MidiControllerProfiles {
         MixerEffectParam.DELAY_MIX to MidiControlBinding(73, "Knob K4"),
         MixerEffectParam.DELAY_FEEDBACK to MidiControlBinding(74, "Knob K5"),
         MixerEffectParam.DRIVE to MidiControlBinding(1, "Joystick Y"),
-        MixerEffectParam.COMP_PUNCH to MidiControlBinding(76, "Knob K7"),
         MixerEffectParam.MASTER_VOLUME to MidiControlBinding(77, "Knob K8")
     )
 
@@ -142,7 +136,6 @@ object MidiControllerProfiles {
         MixerEffectParam.DELAY_MIX to MidiControlBinding(11, "Assign/Exp"),
         MixerEffectParam.DELAY_FEEDBACK to MidiControlBinding(93, "CC 93"),
         MixerEffectParam.DRIVE to MidiControlBinding(74, "CC 74"),
-        MixerEffectParam.COMP_PUNCH to MidiControlBinding(72, "CC 72"),
         MixerEffectParam.MASTER_VOLUME to MidiControlBinding(7, "Master CC 7")
     )
 
@@ -154,7 +147,6 @@ object MidiControllerProfiles {
         MixerEffectParam.DELAY_MIX to MidiControlBinding(23, "Knob 4"),
         MixerEffectParam.DELAY_FEEDBACK to MidiControlBinding(24, "Knob 5"),
         MixerEffectParam.DRIVE to MidiControlBinding(25, "Knob 6"),
-        MixerEffectParam.COMP_PUNCH to MidiControlBinding(26, "Knob 7"),
         MixerEffectParam.MASTER_VOLUME to MidiControlBinding(27, "Knob 8")
     )
 
@@ -166,14 +158,12 @@ object MidiControllerProfiles {
         MixerEffectParam.DELAY_MIX to MidiControlBinding(94, "Delay CC 94"),
         MixerEffectParam.DELAY_FEEDBACK to MidiControlBinding(93, "Chorus/Fdbk 93"),
         MixerEffectParam.DRIVE to MidiControlBinding(1, "Mod Wheel CC 1"),
-        MixerEffectParam.COMP_PUNCH to MidiControlBinding(11, "Expr CC 11"),
         MixerEffectParam.MASTER_VOLUME to MidiControlBinding(7, "Volume CC 7")
     )
 
     // Roland WM-1 / A-01 / Aerophone: Adds Breath/Bite CC 2 on Filter Cutoff, Mod CC 1 on Drive
     private val ROLAND_FX: Map<MixerEffectParam, MidiControlBinding> = GM_STANDARD_FX + mapOf(
-        MixerEffectParam.FILTER_CUTOFF to MidiControlBinding(74, "Cutoff/Knob 74"),
-        MixerEffectParam.COMP_PUNCH to MidiControlBinding(2, "Breath/Ribbon CC 2")
+        MixerEffectParam.FILTER_CUTOFF to MidiControlBinding(74, "Cutoff/Knob 74")
     )
 
     val ALL: List<MidiControllerProfile> = listOf(

@@ -102,12 +102,6 @@ fun CowDrumsApp(vm: DrumMachineViewModel = viewModel()) {
     var pendingWavPad by remember { mutableStateOf<DrumInstrument?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
 
-    val sf2PickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) vm.importSoundFont(uri)
-    }
-
     val wavPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -200,7 +194,6 @@ fun CowDrumsApp(vm: DrumMachineViewModel = viewModel()) {
                         val slug = state.activePreset.name.replace(Regex("[^a-zA-Z0-9_-]"), "_")
                         midiExportLauncher.launch("${slug}_${state.bpm}bpm.mid")
                     },
-                    onImportSf2 = { sf2PickerLauncher.launch(arrayOf("*/*")) },
                     onCheckUpdates = { vm.checkForUpdates(manual = true) },
                     onToggleLanguage = vm::toggleLanguage
                 )
@@ -351,9 +344,6 @@ fun CowDrumsApp(vm: DrumMachineViewModel = viewModel()) {
             state = state,
             onDismiss = { showKitSheet = false },
             onSelectBuiltInKit = vm::selectBuiltInKit,
-            onImportSoundFontClick = { sf2PickerLauncher.launch(arrayOf("*/*")) },
-            onSelectSoundFontPreset = vm::selectSoundFontPreset,
-            onDeleteSoundFont = vm::deleteSoundFont,
             onToggleLockKit = vm::toggleLockKit
         )
     }

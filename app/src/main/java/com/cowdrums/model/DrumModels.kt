@@ -190,7 +190,6 @@ enum class BassPreset(
     val displayName: String,
     val bank: Int = 0
 ) {
-    ACOUSTIC_BASS(32, "ACOUSTIC BASS"),
     FINGERED_BASS(33, "FINGERED BASS"),
     PICKED_BASS(34, "PICKED BASS"),
     FRETLESS_BASS(35, "FRETLESS BASS"),
@@ -496,7 +495,6 @@ enum class MixerEffectParam(
     DELAY_MIX(0.0f, "BPM Ping-Pong Delay", "Delay BPM", "DELAY"),
     DELAY_FEEDBACK(0.38f, "Delay Feedback", "Feedback Delay", "FDBK"),
     DRIVE(0.0f, "Analog Drive", "Saturación", "DRIVE"),
-    COMP_PUNCH(0.20f, "Bus Punch / Comp", "Compresor / Punch", "PUNCH"),
     MASTER_VOLUME(0.85f, "Master Volume", "Volumen Maestro", "MASTER")
 }
 
@@ -528,7 +526,6 @@ data class MixerEffects(
     val delayMix: Float = MixerEffectParam.DELAY_MIX.defaultValue,
     val delayFeedback: Float = MixerEffectParam.DELAY_FEEDBACK.defaultValue,
     val drive: Float = MixerEffectParam.DRIVE.defaultValue,
-    val compPunch: Float = MixerEffectParam.COMP_PUNCH.defaultValue,
     val masterVolume: Float = MixerEffectParam.MASTER_VOLUME.defaultValue,
     val bypass: Boolean = false
 ) {
@@ -539,7 +536,6 @@ data class MixerEffects(
         MixerEffectParam.DELAY_MIX -> delayMix
         MixerEffectParam.DELAY_FEEDBACK -> delayFeedback
         MixerEffectParam.DRIVE -> drive
-        MixerEffectParam.COMP_PUNCH -> compPunch
         MixerEffectParam.MASTER_VOLUME -> masterVolume
     }
 
@@ -552,7 +548,6 @@ data class MixerEffects(
             MixerEffectParam.DELAY_MIX -> copy(delayMix = v)
             MixerEffectParam.DELAY_FEEDBACK -> copy(delayFeedback = v)
             MixerEffectParam.DRIVE -> copy(drive = v)
-            MixerEffectParam.COMP_PUNCH -> copy(compPunch = v)
             MixerEffectParam.MASTER_VOLUME -> copy(masterVolume = v)
         }
     }

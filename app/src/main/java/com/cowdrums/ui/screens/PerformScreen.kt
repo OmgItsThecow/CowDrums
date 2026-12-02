@@ -28,7 +28,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -106,6 +106,7 @@ fun PerformScreen(
     onHumanizePadRow: (DrumInstrument) -> Unit
 ) {
     var contextMenuPad by remember { mutableStateOf<DrumInstrument?>(null) }
+    var editPadsMode by remember { mutableStateOf(false) }
     val activePattern = state.activePreset.patternFor(state.playingSlot)
     val latestPattern by rememberUpdatedState(activePattern)
     val latestIsPlaying by rememberUpdatedState(state.isPlaying)
@@ -267,10 +268,26 @@ fun PerformScreen(
                             .background(if (state.liveRecordEnabled) CowColors.AccentRed else CowColors.TextSecondary)
                     )
                 }
+
+                // Intentional Pad Edit Mode toggle (replaces accidental corner '...' buttons)
+                IconButton(
+                    onClick = { editPadsMode = !editPadsMode },
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(if (editPadsMode) CowColors.AccentGreen else Color.Transparent)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Tune,
+                        contentDescription = "Edit Pad Options",
+                        tint = if (editPadsMode) CowColors.OnAccent else CowColors.TextSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
         }
 
-        // 12 Clean Monochrome Charcoal Pads (4 columns x 3 rows — right-click or click '...' for Pad Menu)
+        // 12 Clean Monochrome Charcoal Pads (4 columns x 3 rows — toggle Tune icon to edit pad)
         val padOrder = listOf(
             DrumInstrument.KICK, DrumInstrument.SNARE, DrumInstrument.CHH, DrumInstrument.OHH,
             DrumInstrument.HIGH_TOM, DrumInstrument.MID_TOM, DrumInstrument.LOW_TOM, DrumInstrument.RIDE,
@@ -305,7 +322,12 @@ fun PerformScreen(
                                 .weight(1f)
                                 .fillMaxSize(),
                             onHit = { vel ->
-                                onTriggerPad(inst, vel)
+                                if (editPadsMode) {
+                                    editPadsMode = false
+                                    contextMenuPad = inst
+                                } else {
+                                    onTriggerPad(inst, vel)
+                                }
                             },
                             onOpenMenu = { contextMenuPad = inst }
                         )
@@ -454,7 +476,7 @@ private fun MinimalDrumPad(
                         latestOnHit(vel)
 
                         val rate = latestRepeat
-                        val holdJob = if (rate != NoteRepeatRate.OFF) {
+                        val repeatJob = if (rate != NoteRepeatRate.OFF) {
                             scope.launch {
                                 val intervalMs = ((60_000.0 / latestBpm.coerceIn(40, 240)) / rate.beatsDivisor)
                                     .toLong().coerceAtLeast(35L)
@@ -463,15 +485,10 @@ private fun MinimalDrumPad(
                                     latestOnHit(vel)
                                 }
                             }
-                        } else {
-                            scope.launch {
-                                delay(500L)
-                                latestOnOpenMenu()
-                            }
-                        }
+                        } else null
 
                         waitForUpOrCancellation()
-                        holdJob.cancel()
+                        repeatJob?.cancel()
                     }
                 }
             }
@@ -502,24 +519,6 @@ private fun MinimalDrumPad(
                     )
                 }
             }
-        }
-
-        // Subtle top-right menu trigger button (in addition to Right-Click)
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(3.dp)
-                .size(24.dp)
-                .clip(RoundedCornerShape(4.dp))
-                .clickable { onOpenMenu() }
-        ) {
-            Icon(
-                imageVector = Icons.Default.MoreHoriz,
-                contentDescription = "Pad Options",
-                tint = CowColors.TextMuted,
-                modifier = Modifier.size(15.dp)
-            )
         }
 
         Column(
