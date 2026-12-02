@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -204,8 +205,8 @@ fun CowDrumsApp(vm: DrumMachineViewModel = viewModel()) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(CowColors.BgDark)
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         CowMode.entries.forEach { mode ->
@@ -213,8 +214,9 @@ fun CowDrumsApp(vm: DrumMachineViewModel = viewModel()) {
                             Box(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
-                                    .size(width = 48.dp, height = 40.dp)
-                                    .clip(RoundedCornerShape(6.dp))
+                                    .weight(1f)
+                                    .height(46.dp)
+                                    .clip(RoundedCornerShape(8.dp))
                                     .background(if (selected) CowColors.AccentGreen else Color.Transparent)
                                     .clickable { activeMode = mode }
                             ) {
@@ -222,7 +224,7 @@ fun CowDrumsApp(vm: DrumMachineViewModel = viewModel()) {
                                     imageVector = mode.icon,
                                     contentDescription = mode.title,
                                     tint = if (selected) CowColors.OnAccent else CowColors.TextPrimary,
-                                    modifier = Modifier.size(24.dp)
+                                    modifier = Modifier.size(28.dp)
                                 )
                             }
                         }

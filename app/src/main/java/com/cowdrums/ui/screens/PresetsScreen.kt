@@ -70,7 +70,6 @@ fun PresetsScreen(
 ) {
     var selectedGenre by remember { mutableStateOf<DrumGenre?>(null) }
     var selectedSubcategory by remember { mutableStateOf<String?>(null) }
-    var searchQuery by remember { mutableStateOf("") }
 
     val subcategoriesForGenre = remember(state.allPresets, selectedGenre) {
         if (selectedGenre == null) {
@@ -83,16 +82,11 @@ fun PresetsScreen(
         }
     }
 
-    val filtered = remember(state.allPresets, selectedGenre, selectedSubcategory, searchQuery) {
+    val filtered = remember(state.allPresets, selectedGenre, selectedSubcategory) {
         state.allPresets.filter { preset ->
             val genreOk = selectedGenre == null || preset.genre == selectedGenre
             val subOk = selectedSubcategory == null || preset.subcategory == selectedSubcategory
-            val queryOk = searchQuery.isBlank() ||
-                preset.name.contains(searchQuery, ignoreCase = true) ||
-                preset.description.contains(searchQuery, ignoreCase = true) ||
-                preset.genre.label.contains(searchQuery, ignoreCase = true) ||
-                preset.subcategory.contains(searchQuery, ignoreCase = true)
-            genreOk && subOk && queryOk
+            genreOk && subOk
         }
     }
 
@@ -101,41 +95,7 @@ fun PresetsScreen(
             .fillMaxSize()
             .background(CowColors.BgDark)
     ) {
-        // Minimal Search Box
-        OutlinedTextField(
-            value = searchQuery,
-            onValueChange = { searchQuery = it },
-            placeholder = {
-                Text(
-                    com.cowdrums.i18n.AppStrings.searchPatterns(state.allPresets.size),
-                    color = CowColors.TextMuted,
-                    fontSize = 13.sp
-                )
-            },
-            leadingIcon = {
-                Icon(Icons.Default.Search, contentDescription = null, tint = CowColors.TextMuted, modifier = Modifier.size(18.dp))
-            },
-            trailingIcon = {
-                if (searchQuery.isNotEmpty()) {
-                    IconButton(onClick = { searchQuery = "" }) {
-                        Icon(Icons.Default.Close, contentDescription = "Clear", tint = CowColors.TextSecondary, modifier = Modifier.size(18.dp))
-                    }
-                }
-            },
-            singleLine = true,
-            shape = RoundedCornerShape(8.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = CowColors.SurfaceCard,
-                unfocusedContainerColor = CowColors.SurfaceCard,
-                focusedBorderColor = CowColors.AccentOrange,
-                unfocusedBorderColor = CowColors.BorderSubtle,
-                focusedTextColor = CowColors.TextPrimary,
-                unfocusedTextColor = CowColors.TextPrimary
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 6.dp)
-        )
+        Spacer(Modifier.height(6.dp))
 
         // Row 1: Main Genre Filter Chips
         LazyRow(
