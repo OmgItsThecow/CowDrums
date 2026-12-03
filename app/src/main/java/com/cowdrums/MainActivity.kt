@@ -82,6 +82,13 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        runCatching {
+            androidx.lifecycle.ViewModelProvider(this)[DrumMachineViewModel::class.java].onTrimMemory(level)
+        }
+    }
 }
 
 private enum class CowMode(val title: String, val icon: ImageVector) {

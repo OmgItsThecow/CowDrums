@@ -37,6 +37,7 @@ class DrumAudioEngine(
         private const val FALLBACK_BUFFER_FRAMES = 1024
         private const val MAX_VOICES = 32
         private const val LOW_CPU_VOICES = 16
+        private const val LOW_RAM_MAX_VOICES = 12
         private const val BASS_CHOKE_GROUP = 99
     }
 
@@ -88,6 +89,12 @@ class DrumAudioEngine(
     private val bassSamples = AtomicReference<Map<Int, FloatArray>>(emptyMap())
     @Volatile
     private var bassVolume: Float = 0.78f
+    @Volatile
+    private var lowRamDegradationEnabled: Boolean = false
+    @Volatile
+    private var kitSampleRateScale: Double = 1.0
+    @Volatile
+    private var bassSampleRateScale: Double = 1.0
 
     private val mixerState = AtomicReference<Map<DrumInstrument, ChannelMix>>(
         DrumInstrument.ALL.associateWith { ChannelMix() }
@@ -124,7 +131,12 @@ class DrumAudioEngine(
         audioThread = null
     }
 
-    fun setKitSamples(samples: Map<DrumInstrument, FloatArray>) {
+    fun setLowRamDegradation(enabled: Boolean) {
+        lowRamDegradationEnabled = enabled
+    }
+
+    fun setKitSamples(samples: Map<DrumInstrument, FloatArray>, sampleRate: Int = SAMPLE_RATE) {
+        kitSampleRateScale = (sampleRate.toDouble() / SAMPLE_RATE.toDouble()).coerceIn(0.25, 2.0)
         kitSamples.set(samples)
     }
 
@@ -140,7 +152,8 @@ class DrumAudioEngine(
 
     fun currentKitSamples(): Map<DrumInstrument, FloatArray> = kitSamples.get()
 
-    fun setBassSamples(samples: Map<Int, FloatArray>) {
+    fun setBassSamples(samples: Map<Int, FloatArray>, sampleRate: Int = SAMPLE_RATE) {
+        bassSampleRateScale = (sampleRate.toDouble() / SAMPLE_RATE.toDouble()).coerceIn(0.25, 2.0)
         bassSamples.set(samples)
     }
 
@@ -234,6 +247,9 @@ class DrumAudioEngine(
         var wasPlaying = false
         var activeFillThisBar = false
 
+        var heldPcmL: Short = 0
+        var heldPcmR: Short = 0
+
         try {
             track.play()
 
@@ -251,6 +267,7 @@ class DrumAudioEngine(
 
                 val isPlay = playing.get()
                 val snap = sequencerState.get()
+                val degrade = lowRamDegradationEnabled
 
                 if (isPlay && (!wasPlaying || restartRequested.getAndSet(false))) {
                     stepIndex = 0
@@ -335,9 +352,16 @@ class DrumAudioEngine(
                         framesUntilNextStep -= 1.0
                     }
 
+                    if (degrade && (frame and 1) == 1) {
+                        pcmBuffer[frame * 2] = heldPcmL
+                        pcmBuffer[frame * 2 + 1] = heldPcmR
+                        continue
+                    }
+
                     // Mix all active voices
                     var outL = 0f
                     var outR = 0f
+                    val stepMult = if (degrade) 2.0 else 1.0
                     for (v in voices) {
                         if (!v.active) continue
                         val posInt = v.position.toInt()
@@ -345,13 +369,17 @@ class DrumAudioEngine(
                             v.active = false
                             continue
                         }
-                        val frac = (v.position - posInt).toFloat()
-                        val s0 = v.samples[posInt]
-                        val s1 = v.samples[posInt + 1]
-                        var sample = s0 + (s1 - s0) * frac
+                        var sample = if (degrade) {
+                            v.samples[posInt]
+                        } else {
+                            val frac = (v.position - posInt).toFloat()
+                            val s0 = v.samples[posInt]
+                            val s1 = v.samples[posInt + 1]
+                            s0 + (s1 - s0) * frac
+                        }
 
                         if (v.choking) {
-                            v.chokeGain -= 0.005f // ~4.5 ms anti-click choke fade
+                            v.chokeGain -= if (degrade) 0.01f else 0.005f // ~4.5 ms anti-click choke fade
                             if (v.chokeGain <= 0f) {
                                 v.active = false
                                 continue
@@ -361,16 +389,25 @@ class DrumAudioEngine(
 
                         outL += sample * v.gainL
                         outR += sample * v.gainR
-                        v.position += v.pitchRate
+                        v.position += v.pitchRate * stepMult
                     }
 
                     // Master Mixer FX Rack + protective soft-clipper
-                    val fx = mixerEffectsState.get()
+                    val rawFx = mixerEffectsState.get()
+                    val fx = if (degrade && (rawFx.reverbMix > 0f || rawFx.delayMix > 0f)) {
+                        rawFx.copy(reverbMix = 0f, delayMix = 0f)
+                    } else {
+                        rawFx
+                    }
                     fxProcessor.processSample(outL, outR, fx, snap?.bpm ?: 120)
                     val softL = tanh(fxProcessor.outL.toDouble()).toFloat()
                     val softR = tanh(fxProcessor.outR.toDouble()).toFloat()
-                    pcmBuffer[frame * 2] = (softL * 32767f).toInt().coerceIn(-32768, 32767).toShort()
-                    pcmBuffer[frame * 2 + 1] = (softR * 32767f).toInt().coerceIn(-32768, 32767).toShort()
+                    val sL = (softL * 32767f).toInt().coerceIn(-32768, 32767).toShort()
+                    val sR = (softR * 32767f).toInt().coerceIn(-32768, 32767).toShort()
+                    heldPcmL = sL
+                    heldPcmR = sR
+                    pcmBuffer[frame * 2] = sL
+                    pcmBuffer[frame * 2 + 1] = sR
                 }
 
                 val renderElapsedNs = System.nanoTime() - renderStartNs
@@ -506,7 +543,7 @@ class DrumAudioEngine(
         val gain = (velocity * bassVolume).coerceIn(0f, 1.4f)
         allocateVoice(
             samples = samples,
-            pitchRate = 1.0,
+            pitchRate = bassSampleRateScale,
             gainL = gain,
             gainR = gain,
             chokeGroup = BASS_CHOKE_GROUP
@@ -537,7 +574,7 @@ class DrumAudioEngine(
         val panNorm = ((ch.pan.coerceIn(-1f, 1f) + 1f) * 0.5f) * (Math.PI / 2.0)
         val gainL = (gain * cos(panNorm)).toFloat()
         val gainR = (gain * sin(panNorm)).toFloat()
-        val pitchRate = 2.0.pow(ch.pitchSemitones.coerceIn(-12f, 12f) / 12.0)
+        val pitchRate = 2.0.pow(ch.pitchSemitones.coerceIn(-12f, 12f) / 12.0) * kitSampleRateScale
 
         allocateVoice(
             samples = samples,
@@ -565,7 +602,11 @@ class DrumAudioEngine(
         gainR: Float,
         chokeGroup: Int
     ) {
-        val limit = activeMaxVoices
+        val limit = if (lowRamDegradationEnabled) {
+            minOf(activeMaxVoices, LOW_RAM_MAX_VOICES)
+        } else {
+            activeMaxVoices
+        }
         // Prefer an inactive slot; otherwise steal oldest round-robin
         var target: Voice? = null
         for (i in 0 until limit) {
@@ -577,8 +618,9 @@ class DrumAudioEngine(
             }
         }
         if (target == null) {
-            target = voices[voiceCursor % limit]
-            voiceCursor = (voiceCursor + 1) % limit
+            val idx = voiceCursor % limit
+            target = voices[idx]
+            voiceCursor = (idx + 1) % limit
         }
         target.active = true
         target.samples = samples
