@@ -125,24 +125,6 @@ fun TransportBar(
                     modifier = Modifier.weight(1f)
                 )
 
-                if (state.lowRamDegradation) {
-                    Box(
-                        modifier = Modifier
-                            .padding(end = 4.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(CowColors.AccentGreen.copy(alpha = 0.18f))
-                            .padding(horizontal = 5.dp, vertical = 2.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "ECO",
-                            color = CowColors.AccentGreen,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-
                 // Subtle vertical divider (signature SF Drum Machine detail)
                 Box(
                     modifier = Modifier
