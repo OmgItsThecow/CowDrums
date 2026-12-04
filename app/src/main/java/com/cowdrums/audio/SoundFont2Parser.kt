@@ -416,7 +416,7 @@ object SoundFont2Parser {
         val out = HashMap<Int, FloatArray>()
         for (midi in midiRange) {
             val zones = keyToZones[midi] ?: continue
-            val rendered = renderLayeredNote(parsed, zones, midi, targetSampleRate, targetPeak = 0.85f)
+            val rendered = renderLayeredNote(parsed, zones, midi, targetSampleRate, targetPeak = 0.85f, sustainBass = true)
             if (rendered != null && rendered.isNotEmpty()) {
                 out[midi] = rendered
             }
@@ -571,12 +571,13 @@ object SoundFont2Parser {
         zones: List<SampleZone>,
         targetMidiNote: Int,
         targetSampleRate: Int,
-        targetPeak: Float
+        targetPeak: Float,
+        sustainBass: Boolean = false
     ): FloatArray? {
         val renderedLayers = ArrayList<Pair<FloatArray, Float>>(zones.size)
         var maxLen = 0
         for (z in zones) {
-            val pcm = extractSample(parsed, z, targetMidiNote, targetSampleRate) ?: continue
+            val pcm = extractSample(parsed, z, targetMidiNote, targetSampleRate, sustainBass) ?: continue
             val gain = 10.0.pow(-z.attenuationCb / 200.0).toFloat().coerceIn(0.02f, 1.0f)
             renderedLayers.add(pcm to gain)
             if (pcm.size > maxLen) maxLen = pcm.size
@@ -607,7 +608,8 @@ object SoundFont2Parser {
         parsed: ParsedSf2,
         zone: SampleZone,
         targetMidiNote: Int,
-        targetSampleRate: Int
+        targetSampleRate: Int,
+        sustainBass: Boolean = false
     ): FloatArray? {
         val shdr = zone.shdr
         val totalSamples = parsed.smplLength / 2
@@ -631,7 +633,12 @@ object SoundFont2Parser {
         val baseByte = parsed.smplOffset + start * 2
 
         if (isLooped) {
-            val outLen = (zone.decaySeconds * targetSampleRate).toInt().coerceIn(targetSampleRate / 6, targetSampleRate * 2)
+            val outLen = if (sustainBass) {
+                (zone.decaySeconds.coerceAtLeast(2.4) * targetSampleRate).toInt().coerceIn(targetSampleRate, (targetSampleRate * 3.2).toInt())
+            } else {
+                (zone.decaySeconds * targetSampleRate).toInt().coerceIn(targetSampleRate / 6, targetSampleRate * 2)
+            }
+            val decayExp = if (sustainBass) 1.35 else 5.2
             val out = FloatArray(outLen)
             val loopLen = (loopEndRel - loopStartRel).toDouble()
             var pos = 0.0
@@ -643,7 +650,7 @@ object SoundFont2Parser {
                 val s0 = ((bytes[b0].toInt() and 0xFF) or (bytes[b0 + 1].toInt() shl 8)).toShort() / 32768f
                 val s1 = ((bytes[b0 + 2].toInt() and 0xFF) or (bytes[b0 + 3].toInt() shl 8)).toShort() / 32768f
                 val t = i.toDouble() / outLen.toDouble()
-                val env = kotlin.math.exp(-t * 5.2).toFloat()
+                val env = kotlin.math.exp(-t * decayExp).toFloat()
                 out[i] = (s0 + (s1 - s0) * frac) * env
                 pos += step
             }

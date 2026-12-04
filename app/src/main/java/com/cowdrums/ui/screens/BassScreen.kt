@@ -3,7 +3,9 @@ package com.cowdrums.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -79,7 +81,8 @@ import kotlinx.coroutines.flow.StateFlow
 fun BassScreen(
     state: DrumMachineUiState,
     stepFlow: StateFlow<Int>,
-    onTriggerBassNote: (Int) -> Unit,
+    onTriggerBassNote: (Int, Float) -> Unit,
+    onReleaseBassNote: (Int) -> Unit,
     onSelectBassPreset: (BassPreset) -> Unit,
     onStepBassPreset: (Int) -> Unit,
     onStepBassOctave: (Int) -> Unit,
@@ -387,9 +390,13 @@ fun BassScreen(
                                 modifier = Modifier
                                     .width(whiteKeyWidth)
                                     .fillMaxHeight(),
-                                onPress = {
+                                onPress = { velocity ->
                                     lastPressedMidi = midi
-                                    onTriggerBassNote(midi)
+                                    onTriggerBassNote(midi, velocity)
+                                },
+                                onRelease = {
+                                    if (lastPressedMidi == midi) lastPressedMidi = null
+                                    onReleaseBassNote(midi)
                                 }
                             )
                         }
@@ -406,9 +413,13 @@ fun BassScreen(
                                 .offset(x = whiteKeyWidth * posUnits)
                                 .width(blackKeyWidth)
                                 .fillMaxHeight(0.58f),
-                            onPress = {
+                            onPress = { velocity ->
                                 lastPressedMidi = midi
-                                onTriggerBassNote(midi)
+                                onTriggerBassNote(midi, velocity)
+                            },
+                            onRelease = {
+                                if (lastPressedMidi == midi) lastPressedMidi = null
+                                onReleaseBassNote(midi)
                             }
                         )
                     }
@@ -496,7 +507,8 @@ private fun BassWhiteKey(
     isPressed: Boolean,
     seqPlayingMidiState: State<Int?>,
     modifier: Modifier,
-    onPress: () -> Unit
+    onPress: (Float) -> Unit,
+    onRelease: () -> Unit
 ) {
     val lit = isPressed || seqPlayingMidiState.value == midi
     Box(
@@ -508,9 +520,15 @@ private fun BassWhiteKey(
                 else Color(0xFFECEFF1)
             )
             .pointerInput(midi) {
-                detectTapGestures(
-                    onPress = { onPress() }
-                )
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val h = size.height.coerceAtLeast(1)
+                    val yFrac = (down.position.y / h.toFloat()).coerceIn(0f, 1f)
+                    val velocity = 0.65f + 0.35f * yFrac
+                    onPress(velocity)
+                    waitForUpOrCancellation()
+                    onRelease()
+                }
             }
             .padding(bottom = 12.dp),
         contentAlignment = Alignment.BottomCenter
@@ -531,7 +549,8 @@ private fun BassBlackKey(
     isPressed: Boolean,
     seqPlayingMidiState: State<Int?>,
     modifier: Modifier,
-    onPress: () -> Unit
+    onPress: (Float) -> Unit,
+    onRelease: () -> Unit
 ) {
     val lit = isPressed || seqPlayingMidiState.value == midi
     Box(
@@ -550,9 +569,15 @@ private fun BassBlackKey(
                 RoundedCornerShape(bottomStart = 5.dp, bottomEnd = 5.dp)
             )
             .pointerInput(midi) {
-                detectTapGestures(
-                    onPress = { onPress() }
-                )
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val h = size.height.coerceAtLeast(1)
+                    val yFrac = (down.position.y / h.toFloat()).coerceIn(0f, 1f)
+                    val velocity = 0.65f + 0.35f * yFrac
+                    onPress(velocity)
+                    waitForUpOrCancellation()
+                    onRelease()
+                }
             }
             .padding(bottom = 10.dp),
         contentAlignment = Alignment.BottomCenter

@@ -737,8 +737,8 @@ class DrumMachineViewModel(application: Application) : AndroidViewModel(applicat
         _uiState.update { it.copy(bassVolume = clamped) }
     }
 
-    fun triggerBassNote(midiNote: Int) {
-        audioEngine.triggerBassNote(midiNote, 0.92f)
+    fun triggerBassNote(midiNote: Int, velocity: Float = 0.92f) {
+        audioEngine.triggerBassNote(midiNote, velocity.coerceIn(0.15f, 1.0f))
         val state = _uiState.value
         if (state.liveRecordEnabled && state.isPlaying && !state.songMode) {
             val step = audioEngine.currentStep()
@@ -751,6 +751,10 @@ class DrumMachineViewModel(application: Application) : AndroidViewModel(applicat
                 pushSequencerSnapshot(_uiState.value)
             }
         }
+    }
+
+    fun releaseBassNote(midiNote: Int) {
+        audioEngine.releaseBassNote(midiNote)
     }
 
     fun clearBassPattern() {

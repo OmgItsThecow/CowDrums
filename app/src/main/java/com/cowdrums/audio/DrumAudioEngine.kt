@@ -49,8 +49,12 @@ class DrumAudioEngine(
         var gainL: Float = 0f,
         var gainR: Float = 0f,
         var chokeGroup: Int = 0,
+        var midiNote: Int = -1,
         var choking: Boolean = false,
-        var chokeGain: Float = 1f
+        var chokeGain: Float = 1f,
+        var chokeRate: Float = 0.005f,
+        var attackGain: Float = 1f,
+        var attackIncrement: Float = 1f
     )
 
     private data class PadTrigger(
@@ -108,6 +112,7 @@ class DrumAudioEngine(
 
     private val padQueue = ConcurrentLinkedQueue<PadTrigger>()
     private val bassQueue = ConcurrentLinkedQueue<BassTrigger>()
+    private val bassReleaseQueue = ConcurrentLinkedQueue<Int>()
     private val voices = Array(MAX_VOICES) { Voice() }
     private var voiceCursor = 0
     @Volatile
@@ -163,6 +168,10 @@ class DrumAudioEngine(
 
     fun triggerBassNote(midiNote: Int, velocity: Float = 0.9f) {
         bassQueue.add(BassTrigger(midiNote, velocity.coerceIn(0.05f, 1.0f)))
+    }
+
+    fun releaseBassNote(midiNote: Int) {
+        bassReleaseQueue.add(midiNote)
     }
 
     fun setMixerState(mix: Map<DrumInstrument, ChannelMix>) {
@@ -255,6 +264,10 @@ class DrumAudioEngine(
 
             while (running.get()) {
                 val renderStartNs = System.nanoTime()
+                val isPlay = playing.get()
+                val snap = sequencerState.get()
+                val degrade = lowRamDegradationEnabled
+
                 // Drain manual pad and bass triggers immediately at buffer start
                 while (true) {
                     val hit = padQueue.poll() ?: break
@@ -262,12 +275,13 @@ class DrumAudioEngine(
                 }
                 while (true) {
                     val bass = bassQueue.poll() ?: break
-                    spawnBassVoice(bass.midiNote, bass.velocity)
+                    val liveStep = if (isPlay) currentStepAtomic.get() else -1
+                    spawnBassVoice(bass.midiNote, bass.velocity, snap, liveStep)
                 }
-
-                val isPlay = playing.get()
-                val snap = sequencerState.get()
-                val degrade = lowRamDegradationEnabled
+                while (true) {
+                    val releaseMidi = bassReleaseQueue.poll() ?: break
+                    releaseBassVoices(releaseMidi)
+                }
 
                 if (isPlay && (!wasPlaying || restartRequested.getAndSet(false))) {
                     stepIndex = 0
@@ -378,8 +392,13 @@ class DrumAudioEngine(
                             s0 + (s1 - s0) * frac
                         }
 
+                        if (v.attackGain < 1f) {
+                            v.attackGain = (v.attackGain + v.attackIncrement * stepMult.toFloat()).coerceAtMost(1f)
+                            sample *= v.attackGain
+                        }
+
                         if (v.choking) {
-                            v.chokeGain -= if (degrade) 0.01f else 0.005f // ~4.5 ms anti-click choke fade
+                            v.chokeGain -= v.chokeRate * stepMult.toFloat() // ~4.5 ms choke or ~50 ms key release
                             if (v.chokeGain <= 0f) {
                                 v.active = false
                                 continue
@@ -527,26 +546,76 @@ class DrumAudioEngine(
         }
         val bassMidi = pattern.bassNotes[step]
         if (bassMidi != null) {
-            spawnBassVoice(bassMidi, 0.90f)
+            val (velScale, attackMs) = beatBassExpression(pattern, step, sequencerState.get()?.preset?.timeSignature ?: TimeSignature.FOUR_FOUR)
+            spawnBassVoiceWithExpr(bassMidi, (0.90f * velScale).coerceIn(0.25f, 1.15f), attackMs)
         }
     }
 
-    private fun spawnBassVoice(midiNote: Int, velocity: Float) {
+    private fun beatBassExpression(pattern: StepPattern, step: Int, timeSig: TimeSignature): Pair<Float, Float> {
+        val safeStep = ((step % pattern.stepCount.coerceAtLeast(1)) + pattern.stepCount.coerceAtLeast(1)) % pattern.stepCount.coerceAtLeast(1)
+        val kickVel = pattern.velocityAt(DrumInstrument.KICK, safeStep)
+        val snareVel = pattern.velocityAt(DrumInstrument.SNARE, safeStep)
+        val crashVel = pattern.velocityAt(DrumInstrument.CRASH, safeStep)
+        val hasStrongAccent = kickVel >= StepVelocity.ACCENT || snareVel >= StepVelocity.ACCENT || crashVel >= StepVelocity.ACCENT
+        var hasAnyDrum = false
+        for (inst in DrumInstrument.ALL) {
+            if (pattern.velocityAt(inst, safeStep) > 0) {
+                hasAnyDrum = true
+                break
+            }
+        }
+        val spb = timeSig.stepsPerBeat.coerceAtLeast(1)
+        return when {
+            safeStep == 0 || hasStrongAccent -> 1.12f to 1.5f
+            safeStep % spb == 0 || (safeStep % 2 == 0 && hasAnyDrum) -> 0.88f to 6.5f
+            else -> 0.62f to 18.0f
+        }
+    }
+
+    private fun releaseBassVoices(midiNote: Int) {
+        for (v in voices) {
+            if (v.active && v.chokeGroup == BASS_CHOKE_GROUP && v.midiNote == midiNote && !v.choking) {
+                v.choking = true
+                v.chokeRate = 0.00045f // ~50 ms natural bass release
+            }
+        }
+    }
+
+    private fun spawnBassVoice(midiNote: Int, velocity: Float, snap: SequencerSnapshot? = null, liveStep: Int = -1) {
+        val (velScale, attackMs) = if (snap != null && liveStep >= 0) {
+            val activePreset = if (snap.songMode && snap.songSections.isNotEmpty()) {
+                val sec = snap.songSections[0]
+                snap.songPresetsById[sec.presetId] ?: snap.preset
+            } else {
+                snap.preset
+            }
+            val pat = activePreset.patternFor(snap.baseSlot)
+            beatBassExpression(pat, liveStep, activePreset.timeSignature)
+        } else {
+            1.0f to 2.5f
+        }
+        spawnBassVoiceWithExpr(midiNote, (velocity * velScale).coerceIn(0.20f, 1.18f), attackMs)
+    }
+
+    private fun spawnBassVoiceWithExpr(midiNote: Int, velocity: Float, attackMs: Float) {
         val samples = bassSamples.get()[midiNote] ?: return
         if (samples.size < 2) return
         // Monophonic bass choke group so new bass notes cleanly replace the previous note
         for (v in voices) {
             if (v.active && v.chokeGroup == BASS_CHOKE_GROUP) {
                 v.choking = true
+                v.chokeRate = 0.005f // Fast monophonic legato transition
             }
         }
-        val gain = (velocity * bassVolume).coerceIn(0f, 1.4f)
+        val gain = (velocity * bassVolume).coerceIn(0f, 1.45f)
         allocateVoice(
             samples = samples,
             pitchRate = bassSampleRateScale,
             gainL = gain,
             gainR = gain,
-            chokeGroup = BASS_CHOKE_GROUP
+            chokeGroup = BASS_CHOKE_GROUP,
+            midiNote = midiNote,
+            attackMs = attackMs
         )
     }
 
@@ -565,6 +634,7 @@ class DrumAudioEngine(
             for (v in voices) {
                 if (v.active && v.chokeGroup == activeChokeGroup) {
                     v.choking = true
+                    v.chokeRate = 0.005f
                 }
             }
         }
@@ -600,7 +670,9 @@ class DrumAudioEngine(
         pitchRate: Double,
         gainL: Float,
         gainR: Float,
-        chokeGroup: Int
+        chokeGroup: Int,
+        midiNote: Int = -1,
+        attackMs: Float = 0f
     ) {
         val limit = if (lowRamDegradationEnabled) {
             minOf(activeMaxVoices, LOW_RAM_MAX_VOICES)
@@ -622,6 +694,7 @@ class DrumAudioEngine(
             target = voices[idx]
             voiceCursor = (idx + 1) % limit
         }
+        val attackFrames = (attackMs * SAMPLE_RATE / 1000f).toInt()
         target.active = true
         target.samples = samples
         target.position = 0.0
@@ -629,7 +702,16 @@ class DrumAudioEngine(
         target.gainL = gainL
         target.gainR = gainR
         target.chokeGroup = chokeGroup
+        target.midiNote = midiNote
         target.choking = false
         target.chokeGain = 1f
+        target.chokeRate = 0.005f
+        if (attackFrames > 1) {
+            target.attackGain = 0f
+            target.attackIncrement = 1f / attackFrames.toFloat()
+        } else {
+            target.attackGain = 1f
+            target.attackIncrement = 1f
+        }
     }
 }
