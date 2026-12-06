@@ -983,6 +983,40 @@ class DrumMachineViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
+    fun setPadSound(instrument: DrumInstrument, kit: BuiltInKit, gmNote: Int) {
+        viewModelScope.launch {
+            val targetRate = currentTargetSampleRate()
+            val pcm = withContext(Dispatchers.IO) {
+                val sf2Bytes = repo.loadBundledSf2Bytes() ?: return@withContext null
+                SoundFont2Parser.loadSingleNoteSample(
+                    bytes = sf2Bytes,
+                    bank = 128,
+                    preset = kit.sf2Preset,
+                    midiNote = gmNote,
+                    applyLoFi = kit.applyLoFiFilter,
+                    targetSampleRate = targetRate
+                ) ?: loadBuiltInKitSamples(kit, targetRate).first[instrument]
+            }
+            if (pcm != null) {
+                audioEngine.setSinglePadSample(instrument, pcm)
+                audioEngine.triggerPad(instrument, 0.92f)
+                _uiState.update { s ->
+                    val next = s.padConfigs.toMutableMap()
+                    val existing = next[instrument] ?: PadConfig(chokeGroup = instrument.chokeGroup, midiInputNote = instrument.gmNote)
+                    next[instrument] = existing.copy(
+                        kitOverride = kit,
+                        soundGmNote = gmNote,
+                        customWavName = null
+                    )
+                    s.copy(
+                        padConfigs = next,
+                        statusMessage = "${instrument.displayName} → ${kit.displayName} · ${GmDrumCatalog.nameFor(gmNote)}"
+                    )
+                }
+            }
+        }
+    }
+
     fun loadCustomWavForPad(instrument: DrumInstrument, uri: Uri) {
         viewModelScope.launch {
             val resolver = getApplication<Application>().contentResolver

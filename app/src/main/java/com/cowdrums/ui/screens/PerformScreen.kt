@@ -101,6 +101,8 @@ fun PerformScreen(
     onStepPadGridPage: (Int) -> Unit,
     onSelectPadGmSound: (DrumInstrument, Int) -> Unit,
     onSelectPadKitOverride: (DrumInstrument, BuiltInKit) -> Unit,
+    onSelectPadSound: (DrumInstrument, BuiltInKit, Int) -> Unit,
+    onSetPadVolume: (DrumInstrument, Float) -> Unit,
     onPickCustomWavForPad: (DrumInstrument) -> Unit,
     onResetPadSound: (DrumInstrument) -> Unit,
     onSetPadChokeGroup: (DrumInstrument, Int) -> Unit,
@@ -463,15 +465,22 @@ fun PerformScreen(
             chokeGroup = menuInst.chokeGroup,
             midiInputNote = menuInst.gmNote
         )
+        val activeKit = (state.soundSource as? SoundSource.BuiltIn)?.kit
+        val padVolume = state.mixer[menuInst]?.volume ?: 0.85f
         PadContextMenuDialog(
             instrument = menuInst,
             config = cfg,
+            activeKit = activeKit,
+            volume = padVolume,
             activeSlot = state.selectedSlot,
             isMidiLearning = state.midiLearnInstrument == menuInst,
             onDismiss = {
                 if (state.midiLearnInstrument == menuInst) onCancelMidiLearn()
                 contextMenuPad = null
             },
+            onAudition = { onTriggerPad(menuInst, 0.92f) },
+            onVolumeChange = { vol -> onSetPadVolume(menuInst, vol) },
+            onSelectPadSound = { kit, gm -> onSelectPadSound(menuInst, kit, gm) },
             onSelectGmSound = { gm -> onSelectPadGmSound(menuInst, gm) },
             onSelectKitOverride = { kit -> onSelectPadKitOverride(menuInst, kit) },
             onPickCustomWav = { onPickCustomWavForPad(menuInst) },

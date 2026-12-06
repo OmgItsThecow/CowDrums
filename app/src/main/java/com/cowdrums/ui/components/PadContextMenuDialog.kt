@@ -16,19 +16,26 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,7 +44,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,11 +56,27 @@ import com.cowdrums.model.NoteRepeatRate
 import com.cowdrums.model.PadConfig
 import com.cowdrums.model.PatternSlot
 import com.cowdrums.ui.theme.CowColors
+import kotlin.math.roundToInt
 
-private enum class PadMenuTab(val label: String) {
-    SOUND("Sound & Kit"),
-    PERF("MIDI & Perf"),
-    PATTERN("Pattern")
+private data class PadSoundOption(
+    val kit: BuiltInKit,
+    val gmNote: Int,
+    val label: String
+)
+
+private fun categoryGmNotesFor(instrument: DrumInstrument): List<Int> = when (instrument) {
+    DrumInstrument.KICK -> listOf(36, 35)
+    DrumInstrument.SNARE -> listOf(38, 40, 37)
+    DrumInstrument.RIM -> listOf(37, 38, 40)
+    DrumInstrument.CLAP -> listOf(39, 38, 40)
+    DrumInstrument.CHH -> listOf(42, 44)
+    DrumInstrument.OHH -> listOf(46, 42, 44)
+    DrumInstrument.LOW_TOM -> listOf(45, 41, 43)
+    DrumInstrument.MID_TOM -> listOf(47, 48, 45)
+    DrumInstrument.HIGH_TOM -> listOf(50, 48, 47)
+    DrumInstrument.CRASH -> listOf(49, 57, 55, 52)
+    DrumInstrument.RIDE -> listOf(51, 59, 53)
+    DrumInstrument.PERC -> listOf(56, 54, 75, 60, 61, 62, 63, 64, 65, 66, 69, 70, 81)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -62,9 +84,14 @@ private enum class PadMenuTab(val label: String) {
 fun PadContextMenuDialog(
     instrument: DrumInstrument,
     config: PadConfig,
+    activeKit: BuiltInKit?,
+    volume: Float,
     activeSlot: PatternSlot,
     isMidiLearning: Boolean,
     onDismiss: () -> Unit,
+    onAudition: () -> Unit,
+    onVolumeChange: (Float) -> Unit,
+    onSelectPadSound: (BuiltInKit, Int) -> Unit,
     onSelectGmSound: (Int) -> Unit,
     onSelectKitOverride: (BuiltInKit) -> Unit,
     onPickCustomWav: () -> Unit,
@@ -77,8 +104,33 @@ fun PadContextMenuDialog(
     onFillPadEveryN: (Int) -> Unit,
     onHumanizePadRow: () -> Unit
 ) {
-    var activeTab by remember { mutableStateOf(PadMenuTab.SOUND) }
-    var soundSubMode by remember { mutableStateOf(0) } // 0 = GM Notes, 1 = Swap From Kit
+    var showSoundDropdown by remember { mutableStateOf(false) }
+    var showAdvanced by remember { mutableStateOf(false) }
+
+    // All sounds for this instrument across ALL built-in kits (no kit filtering)
+    val categoryNotes = remember(instrument) { categoryGmNotesFor(instrument) }
+    val allCategoryOptions = remember(instrument) {
+        buildList {
+            for (kit in BuiltInKit.entries) {
+                for (gm in categoryNotes) {
+                    add(
+                        PadSoundOption(
+                            kit = kit,
+                            gmNote = gm,
+                            label = "${gm}. ${GmDrumCatalog.nameFor(gm)} · ${kit.displayName}"
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    val currentNote = config.soundGmNote ?: instrument.gmNote
+    val currentSoundLabel = when {
+        config.customWavName != null -> "WAV: ${config.customWavName}"
+        config.kitOverride != null -> "${currentNote}. ${GmDrumCatalog.nameFor(currentNote)} (${config.kitOverride.displayName})"
+        else -> "${currentNote}. ${GmDrumCatalog.nameFor(currentNote)}"
+    }
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -94,348 +146,295 @@ fun PadContextMenuDialog(
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // Header
+                // Header: Pad title + Audition + Reset + Close
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = com.cowdrums.i18n.AppStrings.padTitle(instrument.displayName),
-                            color = CowColors.TextPrimary,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        val activeSummary = when {
-                            config.customWavName != null -> "WAV: ${config.customWavName}"
-                            config.kitOverride != null && config.soundGmNote != null ->
-                                "${config.kitOverride.displayName} · ${GmDrumCatalog.nameFor(config.soundGmNote)}"
-                            config.kitOverride != null -> "Kit: ${config.kitOverride.displayName}"
-                            config.soundGmNote != null -> "GM ${config.soundGmNote}: ${GmDrumCatalog.nameFor(config.soundGmNote)}"
-                            else -> "Kit Default (GM ${instrument.gmNote})"
-                        }
-                        Text(
-                            text = activeSummary,
-                            color = CowColors.AccentOrange,
-                            fontSize = 12.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                    Text(
+                        text = "${instrument.displayName} settings",
+                        color = CowColors.TextPrimary,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    IconButton(onClick = onAudition, modifier = Modifier.size(34.dp)) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                            contentDescription = "Preview",
+                            tint = CowColors.AccentGreen,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
-                    IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Default.Close, contentDescription = "Close", tint = CowColors.TextSecondary)
+                    IconButton(onClick = onResetPadSound, modifier = Modifier.size(34.dp)) {
+                        Icon(
+                            imageVector = Icons.Default.DeleteOutline,
+                            contentDescription = "Reset Default",
+                            tint = CowColors.TextSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(34.dp)) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Close",
+                            tint = CowColors.TextSecondary,
+                            modifier = Modifier.size(19.dp)
+                        )
                     }
                 }
 
-                // 3-tab selector (1. Sound & Sample, 3. MIDI & Performance, 4. Pattern)
+                // Main row: Sound dropdown (all matching sounds across all kits) + Volume slider
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    PadMenuTab.entries.forEach { tab ->
-                        val selected = activeTab == tab
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(if (selected) CowColors.AccentOrange else CowColors.SurfaceCard)
-                                .border(
-                                    1.dp,
-                                    if (selected) CowColors.AccentOrange else CowColors.BorderSubtle,
-                                    RoundedCornerShape(6.dp)
+                    Column(modifier = Modifier.weight(1.15f)) {
+                        Text(
+                            text = "Sound",
+                            color = CowColors.TextSecondary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Box {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(CowColors.SurfaceCard)
+                                    .border(1.dp, CowColors.BorderSubtle, RoundedCornerShape(6.dp))
+                                    .clickable { showSoundDropdown = true }
+                                    .padding(horizontal = 10.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = currentSoundLabel,
+                                    color = CowColors.TextPrimary,
+                                    fontSize = 13.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
                                 )
-                                .clickable { activeTab = tab }
-                                .padding(vertical = 8.dp)
+                                Icon(
+                                    imageVector = Icons.Default.ArrowDropDown,
+                                    contentDescription = null,
+                                    tint = CowColors.TextSecondary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+
+                            DropdownMenu(
+                                expanded = showSoundDropdown,
+                                onDismissRequest = { showSoundDropdown = false },
+                                modifier = Modifier
+                                    .background(CowColors.SurfacePanel)
+                                    .heightIn(max = 360.dp)
+                            ) {
+                                allCategoryOptions.forEach { opt ->
+                                    val selected = config.customWavName == null &&
+                                        (config.kitOverride ?: activeKit) == opt.kit &&
+                                        currentNote == opt.gmNote
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = opt.label,
+                                                color = if (selected) CowColors.AccentGreen else CowColors.TextPrimary,
+                                                fontSize = 13.sp,
+                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+                                            )
+                                        },
+                                        onClick = {
+                                            showSoundDropdown = false
+                                            onSelectPadSound(opt.kit, opt.gmNote)
+                                        }
+                                    )
+                                }
+                                HorizontalDivider(color = CowColors.BorderSubtle)
+                                GmDrumCatalog.ALL
+                                    .filter { it.note !in categoryNotes }
+                                    .forEach { gm ->
+                                        val selected = config.customWavName == null &&
+                                            config.kitOverride == null &&
+                                            currentNote == gm.note
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    text = "${gm.note}. ${gm.name}",
+                                                    color = if (selected) CowColors.AccentGreen else CowColors.TextSecondary,
+                                                    fontSize = 12.sp
+                                                )
+                                            },
+                                            onClick = {
+                                                showSoundDropdown = false
+                                                onSelectGmSound(gm.note)
+                                            }
+                                        )
+                                    }
+                            }
+                        }
+                    }
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = tab.label,
-                                color = if (selected) CowColors.OnAccent else CowColors.TextSecondary,
-                                fontSize = 12.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                text = "Velocity",
+                                color = CowColors.TextSecondary,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = "${(volume * 100).roundToInt()}%",
+                                color = CowColors.AccentGreen,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
+                        Slider(
+                            value = volume.coerceIn(0f, 1.4f),
+                            onValueChange = onVolumeChange,
+                            valueRange = 0f..1.4f,
+                            colors = SliderDefaults.colors(
+                                thumbColor = CowColors.AccentGreen,
+                                activeTrackColor = CowColors.AccentGreen,
+                                inactiveTrackColor = CowColors.BorderSubtle
+                            )
+                        )
                     }
                 }
 
-                HorizontalDivider(color = CowColors.BorderSubtle)
+                // Collapsible Advanced section (Custom WAV, Choke, MIDI, Note Repeat, Pattern)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable { showAdvanced = !showAdvanced }
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Advanced (WAV, MIDI, Choke, Pattern)",
+                        color = CowColors.TextSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Icon(
+                        imageVector = if (showAdvanced) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        contentDescription = null,
+                        tint = CowColors.TextSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
 
-                when (activeTab) {
-                    PadMenuTab.SOUND -> {
-                        // Quick actions: Load WAV + Reset
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            ActionOutlineButton(
-                                label = com.cowdrums.i18n.AppStrings.loadCustomWav,
-                                icon = Icons.Default.FolderOpen,
-                                accent = true,
-                                modifier = Modifier.weight(1f),
-                                onClick = onPickCustomWav
-                            )
-                            ActionOutlineButton(
-                                label = com.cowdrums.i18n.AppStrings.resetDefault,
-                                icon = Icons.Default.Refresh,
-                                accent = false,
-                                modifier = Modifier.weight(0.85f),
-                                onClick = onResetPadSound
-                            )
-                        }
-
-                        // Sub-toggle: GM Sound vs Swap From Kit
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            SubTabChip(
-                                label = com.cowdrums.i18n.AppStrings.changeSoundGm,
-                                selected = soundSubMode == 0,
-                                modifier = Modifier.weight(1f),
-                                onClick = { soundSubMode = 0 }
-                            )
-                            SubTabChip(
-                                label = com.cowdrums.i18n.AppStrings.swapFromKit,
-                                selected = soundSubMode == 1,
-                                modifier = Modifier.weight(1f),
-                                onClick = { soundSubMode = 1 }
-                            )
-                        }
-
-                        if (soundSubMode == 0) {
-                            val activeGm = config.soundGmNote ?: instrument.gmNote
-                            LazyColumn(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(max = 260.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                items(GmDrumCatalog.ALL, key = { it.note }) { sound ->
-                                    val selected = config.customWavName == null && activeGm == sound.note
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(6.dp))
-                                            .background(
-                                                if (selected) CowColors.AccentOrange.copy(alpha = 0.2f)
-                                                else CowColors.SurfaceCard
-                                            )
-                                            .border(
-                                                1.dp,
-                                                if (selected) CowColors.AccentOrange else CowColors.BorderSubtle,
-                                                RoundedCornerShape(6.dp)
-                                            )
-                                            .clickable { onSelectGmSound(sound.note) }
-                                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = "${sound.note}",
-                                            color = if (selected) CowColors.AccentOrange else CowColors.TextMuted,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.width(30.dp)
-                                        )
-                                        Text(
-                                            text = sound.name,
-                                            color = if (selected) CowColors.TextPrimary else CowColors.TextSecondary,
-                                            fontSize = 13.sp,
-                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        if (sound.note == instrument.gmNote) {
-                                            Text(
-                                                text = com.cowdrums.i18n.AppStrings.defaultTag,
-                                                color = CowColors.TextMuted,
-                                                fontSize = 10.sp
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        } else {
-                            LazyColumn(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(max = 260.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                items(BuiltInKit.entries, key = { it.name }) { kit ->
-                                    val selected = config.kitOverride == kit
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(6.dp))
-                                            .background(
-                                                if (selected) CowColors.AccentOrange.copy(alpha = 0.2f)
-                                                else CowColors.SurfaceCard
-                                            )
-                                            .border(
-                                                1.dp,
-                                                if (selected) CowColors.AccentOrange else CowColors.BorderSubtle,
-                                                RoundedCornerShape(6.dp)
-                                            )
-                                            .clickable { onSelectKitOverride(kit) }
-                                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = "${kit.sf2Preset}.",
-                                            color = if (selected) CowColors.AccentOrange else CowColors.TextMuted,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.width(32.dp)
-                                        )
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = kit.displayName,
-                                                color = if (selected) CowColors.TextPrimary else CowColors.TextSecondary,
-                                                fontSize = 13.sp,
-                                                fontWeight = FontWeight.Medium
-                                            )
-                                            Text(
-                                                text = kit.subtitle,
-                                                color = CowColors.TextMuted,
-                                                fontSize = 11.sp,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    PadMenuTab.PERF -> {
-                        // Choke Group
-                        SectionHeader("Choke Group")
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            val labels = listOf("None", "Grp 1 (HH)", "Grp 2", "Grp 3")
-                            labels.forEachIndexed { idx, lbl ->
-                                SelectableChip(
-                                    label = lbl,
-                                    selected = config.chokeGroup == idx,
-                                    modifier = Modifier.weight(1f),
-                                    onClick = { onSetChokeGroup(idx) }
-                                )
-                            }
-                        }
-
-                        Spacer(Modifier.height(4.dp))
-
-                        // MIDI Input Note & Learn
-                        SectionHeader("MIDI Controller Trigger Note")
+                if (showAdvanced) {
+                    HorizontalDivider(color = CowColors.BorderSubtle)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 240.dp)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        // Load Custom WAV
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(CowColors.SurfaceCard)
-                                .border(
-                                    1.dp,
-                                    if (isMidiLearning) CowColors.AccentOrange else CowColors.BorderSubtle,
-                                    RoundedCornerShape(6.dp)
-                                )
+                                .border(1.dp, CowColors.AccentGreen, RoundedCornerShape(6.dp))
+                                .clickable { onPickCustomWav() }
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.Center
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = if (isMidiLearning) "Listening for MIDI..."
-                                    else GmDrumCatalog.midiNoteLabel(config.midiInputNote),
-                                    color = if (isMidiLearning) CowColors.AccentOrange else CowColors.TextPrimary,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold
+                            Icon(
+                                Icons.Default.FolderOpen,
+                                contentDescription = null,
+                                tint = CowColors.AccentGreen,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = com.cowdrums.i18n.AppStrings.loadCustomWav,
+                                color = CowColors.AccentGreen,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+
+                        // Choke Group
+                        Text(
+                            text = "Choke Group",
+                            color = CowColors.TextSecondary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            listOf(0 to "None", 1 to "Grp 1", 2 to "Grp 2", 3 to "Grp 3").forEach { (grp, label) ->
+                                OptionChip(
+                                    label = label,
+                                    selected = config.chokeGroup == grp,
+                                    onClick = { onSetChokeGroup(grp) }
                                 )
-                                Text(
-                                    text = if (isMidiLearning) "Hit any pad or key on your USB / Bluetooth controller"
-                                    else "Default: ${GmDrumCatalog.midiNoteLabel(instrument.gmNote)}",
-                                    color = CowColors.TextMuted,
-                                    fontSize = 11.sp
-                                )
-                            }
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(if (isMidiLearning) CowColors.AccentOrange else CowColors.SurfaceElevated)
-                                    .border(1.dp, CowColors.AccentOrange, RoundedCornerShape(6.dp))
-                                    .clickable { onToggleMidiLearn() }
-                                    .padding(horizontal = 10.dp, vertical = 6.dp)
-                            ) {
-                                Text(
-                                    text = if (isMidiLearning) "Cancel" else "MIDI Learn",
-                                    color = if (isMidiLearning) CowColors.OnAccent else CowColors.AccentOrange,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                            if (config.midiInputNote != instrument.gmNote) {
-                                TextButton(onClick = onResetMidiNote) {
-                                    Text("Reset", color = CowColors.TextSecondary, fontSize = 12.sp)
-                                }
                             }
                         }
 
-                        Spacer(Modifier.height(4.dp))
-
-                        // Note Repeat / Roll
-                        SectionHeader("Note Repeat / Roll (Hold Pad)")
+                        // MIDI Learn & Note Repeat
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OptionChip(
+                                label = if (isMidiLearning) "Tap MIDI..." else "MIDI: ${config.midiInputNote}",
+                                selected = isMidiLearning,
+                                onClick = onToggleMidiLearn
+                            )
+                            OptionChip(
+                                label = "Reset MIDI",
+                                selected = false,
+                                onClick = onResetMidiNote
+                            )
+                        }
+
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             NoteRepeatRate.entries.forEach { rate ->
-                                SelectableChip(
+                                OptionChip(
                                     label = rate.label,
                                     selected = config.noteRepeat == rate,
-                                    modifier = Modifier.weight(1f),
                                     onClick = { onSetNoteRepeat(rate) }
                                 )
                             }
                         }
-                        Text(
-                            text = "Press and hold this pad to play tempo-synced rolls at the selected rate.",
-                            color = CowColors.TextMuted,
-                            fontSize = 11.sp
-                        )
-                    }
 
-                    PadMenuTab.PATTERN -> {
-                        SectionHeader("Quick Actions for ${instrument.displayName} in ${activeSlot.label}")
+                        // Pattern Actions for active slot
+                        Text(
+                            text = "Pattern (${activeSlot.label})",
+                            color = CowColors.TextSecondary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
                         FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            PatternActionChip("Fill Every 4 (1/4)") {
-                                onFillPadEveryN(4)
-                                onDismiss()
-                            }
-                            PatternActionChip("Fill Every 2 (1/8)") {
-                                onFillPadEveryN(2)
-                                onDismiss()
-                            }
-                            PatternActionChip("Fill Every 8 (1/2)") {
-                                onFillPadEveryN(8)
-                                onDismiss()
-                            }
-                            PatternActionChip("Fill All (1/16)") {
-                                onFillPadEveryN(1)
-                                onDismiss()
-                            }
-                            PatternActionChip("Humanize Velocity") {
-                                onHumanizePadRow()
-                                onDismiss()
-                            }
-                            PatternActionChip("Clear Pad Row", danger = true) {
-                                onClearPadRow()
-                                onDismiss()
-                            }
+                            OptionChip(label = "Every 4", selected = false) { onFillPadEveryN(4); onDismiss() }
+                            OptionChip(label = "Every 2", selected = false) { onFillPadEveryN(2); onDismiss() }
+                            OptionChip(label = "Humanize", selected = false) { onHumanizePadRow(); onDismiss() }
+                            OptionChip(label = "Clear Row", selected = false) { onClearPadRow(); onDismiss() }
                         }
                     }
                 }
@@ -445,136 +444,29 @@ fun PadContextMenuDialog(
 }
 
 @Composable
-private fun SectionHeader(text: String) {
-    Text(
-        text = text,
-        color = CowColors.TextSecondary,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.SemiBold
-    )
-}
-
-@Composable
-private fun SubTabChip(
+private fun OptionChip(
     label: String,
     selected: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(if (selected) CowColors.SurfaceElevated else Color.Transparent)
-            .border(
-                1.dp,
-                if (selected) CowColors.AccentOrange else CowColors.BorderSubtle,
-                RoundedCornerShape(6.dp)
-            )
-            .clickable { onClick() }
-            .padding(vertical = 6.dp, horizontal = 6.dp)
-    ) {
-        Text(
-            text = label,
-            color = if (selected) CowColors.AccentOrange else CowColors.TextSecondary,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@Composable
-private fun SelectableChip(
-    label: String,
-    selected: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(if (selected) CowColors.AccentOrange else CowColors.SurfaceCard)
-            .border(
-                1.dp,
-                if (selected) CowColors.AccentOrange else CowColors.BorderSubtle,
-                RoundedCornerShape(6.dp)
-            )
-            .clickable { onClick() }
-            .padding(vertical = 8.dp, horizontal = 4.dp)
-    ) {
-        Text(
-            text = label,
-            color = if (selected) CowColors.OnAccent else CowColors.TextSecondary,
-            fontSize = 11.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            maxLines = 1
-        )
-    }
-}
-
-@Composable
-private fun ActionOutlineButton(
-    label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    accent: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-        modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(CowColors.SurfaceCard)
-            .border(1.dp, if (accent) CowColors.AccentOrange else CowColors.BorderSubtle, RoundedCornerShape(6.dp))
-            .clickable { onClick() }
-            .padding(horizontal = 10.dp, vertical = 8.dp)
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = if (accent) CowColors.AccentOrange else CowColors.TextSecondary,
-            modifier = Modifier.size(16.dp)
-        )
-        Spacer(Modifier.width(6.dp))
-        Text(
-            text = label,
-            color = if (accent) CowColors.AccentOrange else CowColors.TextPrimary,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@Composable
-private fun PatternActionChip(
-    label: String,
-    danger: Boolean = false,
     onClick: () -> Unit
 ) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .clip(RoundedCornerShape(6.dp))
-            .background(CowColors.SurfaceCard)
+            .background(if (selected) CowColors.AccentGreen else CowColors.SurfaceCard)
             .border(
                 1.dp,
-                if (danger) CowColors.AccentRed.copy(alpha = 0.7f) else CowColors.BorderSubtle,
+                if (selected) CowColors.AccentGreen else CowColors.BorderSubtle,
                 RoundedCornerShape(6.dp)
             )
             .clickable { onClick() }
-            .padding(horizontal = 12.dp, vertical = 9.dp)
+            .padding(horizontal = 10.dp, vertical = 6.dp)
     ) {
         Text(
             text = label,
-            color = if (danger) CowColors.AccentRed else CowColors.TextPrimary,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium
+            color = if (selected) CowColors.OnAccent else CowColors.TextPrimary,
+            fontSize = 11.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
         )
     }
 }

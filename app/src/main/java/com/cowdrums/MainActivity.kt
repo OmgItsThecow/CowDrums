@@ -296,6 +296,8 @@ fun CowDrumsApp(vm: DrumMachineViewModel = viewModel()) {
                         onStepPadGridPage = vm::stepPadGridPage,
                         onSelectPadGmSound = vm::setPadGmSound,
                         onSelectPadKitOverride = vm::setPadKitOverride,
+                        onSelectPadSound = vm::setPadSound,
+                        onSetPadVolume = { inst, vol -> vm.updateChannelMix(inst) { it.copy(volume = vol) } },
                         onPickCustomWavForPad = { inst ->
                             pendingWavPad = inst
                             wavPickerLauncher.launch(arrayOf("audio/wav", "audio/x-wav", "audio/*"))
