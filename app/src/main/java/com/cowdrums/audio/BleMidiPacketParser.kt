@@ -1,22 +1,28 @@
 package com.cowdrums.audio
 
+import com.cowdrums.model.MidiTransportAction
+import com.cowdrums.model.MidiTransportDecoder
+
 /**
  * Spec-compliant Apple / MMA Bluetooth Low Energy (BLE) MIDI 1.0 packet decoder.
  * Decodes GATT notifications from characteristic 7772E5DB-3868-4112-A1A9-F2669D106BF3
  * under BLE MIDI service 03B80E5A-EDE8-4B33-A751-6CE34EC4C700 (used by M-VAVE SMC-PAD,
- * Sinco/Cuvave, WIDI, Korg microKEY Air, Akai, Roland, Yamaha MD-BT01, etc.).
+ * SMK-37 Pro, SMK-25 Mini, etc.).
  */
 class BleMidiPacketParser(
     private val onNoteOn: (channel: Int, note: Int, velocity: Float) -> Unit,
     private val onControlChange: (channel: Int, cc: Int, value: Float) -> Unit = { _, _, _ -> },
-    private val onPitchBend: (channel: Int, value: Float) -> Unit = { _, _ -> }
+    private val onPitchBend: (channel: Int, value: Float) -> Unit = { _, _ -> },
+    private val onTransport: (MidiTransportAction) -> Unit = {}
 ) {
     private var runningStatus = 0
     private var inSysEx = false
+    private val sysExBuffer = ArrayList<Int>(16)
 
     fun reset() {
         runningStatus = 0
         inSysEx = false
+        sysExBuffer.clear()
     }
 
     /**
@@ -36,6 +42,10 @@ class BleMidiPacketParser(
             if (inSysEx) {
                 if (b == 0xF7) {
                     inSysEx = false
+                    MidiTransportDecoder.decodeMmcSysEx(sysExBuffer)?.let(onTransport)
+                    sysExBuffer.clear()
+                } else if ((b and 0x80) == 0 && sysExBuffer.size < 32) {
+                    sysExBuffer.add(b)
                 }
                 i++
                 continue
@@ -54,15 +64,20 @@ class BleMidiPacketParser(
                     i++
                     if (status >= 0xF8) {
                         // System Real-Time (1 byte, does NOT alter runningStatus)
+                        MidiTransportDecoder.decodeRealtime(status)?.let(onTransport)
                         continue
                     }
                     if (status == 0xF0) {
                         inSysEx = true
+                        sysExBuffer.clear()
+                        sysExBuffer.add(0xF0)
                         runningStatus = 0
                         continue
                     }
                     if (status == 0xF7) {
                         inSysEx = false
+                        MidiTransportDecoder.decodeMmcSysEx(sysExBuffer)?.let(onTransport)
+                        sysExBuffer.clear()
                         continue
                     }
                     if (status in 0xF1..0xF6) {

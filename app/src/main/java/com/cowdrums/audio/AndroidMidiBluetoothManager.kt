@@ -41,6 +41,7 @@ class AndroidMidiBluetoothManager(
     private val onNoteOn: (channel: Int, note: Int, velocity: Float) -> Unit,
     private val onControlChange: (channel: Int, cc: Int, value: Float) -> Unit = { _, _, _ -> },
     private val onPitchBend: (channel: Int, value: Float) -> Unit = { _, _ -> },
+    private val onTransport: (com.cowdrums.model.MidiTransportAction) -> Unit = {},
     private val onConnectedDevicesChanged: (List<MidiDeviceEntry>) -> Unit,
     private val onBleDevicesChanged: (List<MidiDeviceEntry>) -> Unit,
     private val onScanningChanged: (Boolean) -> Unit,
@@ -258,7 +259,7 @@ class AndroidMidiBluetoothManager(
 
     @SuppressLint("MissingPermission")
     private fun connectViaDirectGatt(id: String, devName: String, btDevice: BluetoothDevice) {
-        val parser = BleMidiPacketParser(onNoteOn, onControlChange, onPitchBend)
+        val parser = BleMidiPacketParser(onNoteOn, onControlChange, onPitchBend, onTransport)
 
         val gattCallback = object : BluetoothGattCallback() {
             override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
@@ -429,7 +430,7 @@ class AndroidMidiBluetoothManager(
         for (p in 0 until portCount) {
             val outPort = midiDevice.openOutputPort(p)
             if (outPort != null) {
-                outPort.connect(MidiNoteReceiver(onNoteOn, onControlChange, onPitchBend))
+                outPort.connect(MidiNoteReceiver(onNoteOn, onControlChange, onPitchBend, onTransport))
                 ports.add(outPort)
             }
         }
@@ -485,7 +486,8 @@ class AndroidMidiBluetoothManager(
     private class MidiNoteReceiver(
         private val onNoteOn: (channel: Int, note: Int, velocity: Float) -> Unit,
         private val onControlChange: (channel: Int, cc: Int, value: Float) -> Unit,
-        private val onPitchBend: (channel: Int, value: Float) -> Unit
+        private val onPitchBend: (channel: Int, value: Float) -> Unit,
+        private val onTransport: (com.cowdrums.model.MidiTransportAction) -> Unit
     ) : MidiReceiver() {
         private var runningStatus = 0
 
@@ -495,6 +497,7 @@ class AndroidMidiBluetoothManager(
             while (i < end) {
                 val b = msg[i].toInt() and 0xFF
                 if (b >= 0xF8) {
+                    com.cowdrums.model.MidiTransportDecoder.decodeRealtime(b)?.let(onTransport)
                     i++
                     continue
                 }
@@ -502,8 +505,14 @@ class AndroidMidiBluetoothManager(
                     runningStatus = b
                     i++
                     if (b == 0xF0) {
-                        while (i < end && (msg[i].toInt() and 0xFF) != 0xF7) i++
+                        val sysEx = ArrayList<Int>(12)
+                        sysEx.add(0xF0)
+                        while (i < end && (msg[i].toInt() and 0xFF) != 0xF7) {
+                            if (sysEx.size < 32) sysEx.add(msg[i].toInt() and 0xFF)
+                            i++
+                        }
                         if (i < end) i++
+                        com.cowdrums.model.MidiTransportDecoder.decodeMmcSysEx(sysEx)?.let(onTransport)
                         runningStatus = 0
                         continue
                     } else if (b == 0xF1 || b == 0xF3) {

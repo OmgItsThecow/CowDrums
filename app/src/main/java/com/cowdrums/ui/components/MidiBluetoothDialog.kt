@@ -69,9 +69,6 @@ fun MidiBluetoothDialog(
     onApplyProfile: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var selectedBrand by remember { mutableStateOf("M-VAVE") }
-    val brandProfiles = MidiControllerProfiles.forBrand(selectedBrand)
-
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             color = CowColors.SurfacePanel,
@@ -156,93 +153,52 @@ fun MidiBluetoothDialog(
                     }
                 }
 
-                // Controller Profiles by Brand (M-VAVE, Akai, Korg, CME, Yamaha, Roland, Generic)
+                // Compact M-VAVE Controller selector (SMC-PAD, SMK-37 Pro, SMK-25 Mini)
                 Text(
-                    text = AppStrings.controllerProfilesHeader,
+                    text = "M-VAVE",
                     color = CowColors.TextSecondary,
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.SemiBold
                 )
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    MidiControllerProfiles.BRANDS.forEach { brand ->
-                        val active = brand == selectedBrand
+                    MidiControllerProfiles.ALL.forEach { profile ->
+                        val isSelected = profile.id == selectedProfileId
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
+                                .weight(1f)
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(if (active) CowColors.AccentOrange else CowColors.SurfaceCard)
-                                .border(
-                                    1.dp,
-                                    if (active) CowColors.AccentOrange else CowColors.BorderSubtle,
-                                    RoundedCornerShape(6.dp)
-                                )
-                                .clickable { selectedBrand = brand }
-                                .padding(horizontal = 10.dp, vertical = 5.dp)
-                        ) {
-                            Text(
-                                text = brand,
-                                color = if (active) CowColors.OnAccent else CowColors.TextSecondary,
-                                fontSize = 11.5.sp,
-                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
-                            )
-                        }
-                    }
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    brandProfiles.forEach { profile ->
-                        val isSelected = profile.id == selectedProfileId
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(if (isSelected) CowColors.AccentOrange.copy(alpha = 0.16f) else CowColors.SurfaceCard)
+                                .background(if (isSelected) CowColors.AccentOrange else CowColors.SurfaceCard)
                                 .border(
                                     1.dp,
                                     if (isSelected) CowColors.AccentOrange else CowColors.BorderSubtle,
                                     RoundedCornerShape(6.dp)
                                 )
                                 .clickable { onApplyProfile(profile.id) }
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(horizontal = 6.dp, vertical = 7.dp)
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "${profile.brand} ${profile.model}",
-                                    color = CowColors.TextPrimary,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Text(
-                                    text = if (AppStrings.isEs) profile.hardwareSummaryEs else profile.hardwareSummaryEn,
-                                    color = CowColors.AccentCyan,
-                                    fontSize = 10.sp,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = if (AppStrings.isEs) profile.pairingHintEs else profile.pairingHintEn,
-                                    color = CowColors.TextMuted,
-                                    fontSize = 10.sp,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            Spacer(Modifier.width(8.dp))
                             Text(
-                                text = AppStrings.applyProfile.uppercase(),
-                                color = CowColors.AccentOrange,
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.Bold
+                                text = profile.model,
+                                color = if (isSelected) CowColors.OnAccent else CowColors.TextPrimary,
+                                fontSize = 11.5.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
                 }
+                val activeProfile = MidiControllerProfiles.findById(selectedProfileId) ?: MidiControllerProfiles.ALL.first()
+                Text(
+                    text = if (AppStrings.isEs) activeProfile.hardwareSummaryEs else activeProfile.hardwareSummaryEn,
+                    color = CowColors.AccentCyan,
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
 
                 // Live MIDI activity monitor
                 MidiActivityMonitorBox(midiActivityFlow)
@@ -325,7 +281,7 @@ fun MidiBluetoothDialog(
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(max = 150.dp),
+                            .heightIn(max = 220.dp),
                         verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         items(bleDevices, key = { it.id }) { dev ->
