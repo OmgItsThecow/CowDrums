@@ -18,25 +18,30 @@ internal object PresetLibraryPart4 {
             name = "Bedroom Indie Pop",
             genre = DrumGenre.POP,
             subcategory = "Indie Pop",
-            bpm = 112,
-            swing = 0.14f,
+            bpm = 104,
+            swing = 0.18f,
             recommendedKit = BuiltInKit.INDIE_GARAGE,
-            description = "Warm Clairo / Boy Pablo laid-back rimshot & gentle hat pocket",
+            description = "Warm Clairo / Men I Trust / Boy Pablo laid-back pocket with ghost notes, accented hats & bouncy kick",
             mainA = fromAscii(16,
-                KICK  to "X...|..x.|X...|....",
-                RIM   to "....|X...|....|X...",
-                CHH   to "x.x.|x.x.|x.x.|x.x."
-            ),
-            varB = fromAscii(16,
                 KICK  to "X...|..x.|X..x|....",
-                SNARE to "....|X...|....|X...",
-                CHH   to "x.x.|x.x.|x.x.|x...",
+                RIM   to "....|X...|....|X...",
+                SNARE to "....|...g|..g.|...g",
+                CHH   to "X.x.|x.x.|X.x.|x...",
                 OHH   to "....|....|....|..x."
             ),
+            varB = fromAscii(16,
+                KICK  to "X...|..x.|X..x|..x.",
+                SNARE to "....|X..g|..g.|X..g",
+                CHH   to "X...|x.x.|X...|x.x.",
+                OHH   to "..x.|....|..x.|...."
+            ),
             fill = fromAscii(16,
-                KICK  to "X...|....|....|....",
-                SNARE to "....|X...|..g.|x.X.",
-                LOW_TOM to "....|....|....|..x."
+                KICK     to "X...|....|X...|..x.",
+                SNARE    to "....|X..g|..x.|....",
+                HIGH_TOM to "....|....|...x|....",
+                MID_TOM  to "....|....|....|x...",
+                LOW_TOM  to "....|....|....|.xX.",
+                CHH      to "X.x.|x.x.|....|...."
             )
         ),
         DrumPreset(
