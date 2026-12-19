@@ -18,30 +18,32 @@ internal object PresetLibraryPart4 {
             name = "Bedroom Indie Pop",
             genre = DrumGenre.POP,
             subcategory = "Indie Pop",
-            bpm = 104,
-            swing = 0.18f,
+            bpm = 125,
+            swing = 0.04f,
             recommendedKit = BuiltInKit.INDIE_GARAGE,
-            description = "Warm Clairo / Men I Trust / Boy Pablo laid-back pocket with ghost notes, accented hats & bouncy kick",
+            description = "125 BPM indie-pop groove with syncopated kick, wood-rim/clap snap, choked open hats & short low-tom turnaround",
             mainA = fromAscii(16,
-                KICK  to "X...|..x.|X..x|....",
+                KICK  to "X..x|..x.|..x.|X...",
                 RIM   to "....|X...|....|X...",
-                SNARE to "....|...g|..g.|...g",
                 CHH   to "X.x.|x.x.|X.x.|x...",
-                OHH   to "....|....|....|..x."
+                OHH   to "....|....|....|...x"
             ),
             varB = fromAscii(16,
-                KICK  to "X...|..x.|X..x|..x.",
-                SNARE to "....|X..g|..g.|X..g",
-                CHH   to "X...|x.x.|X...|x.x.",
-                OHH   to "..x.|....|..x.|...."
+                KICK  to "X..x|..x.|X.x.|X...",
+                SNARE to "....|X...|....|X...",
+                RIM   to "....|....|....|X...",
+                CLAP  to "....|....|....|g...",
+                CRASH to "X...|....|....|....",
+                CHH   to "X.x.|x.x.|X.x.|x...",
+                OHH   to "....|...x|....|...x",
+                PERC  to "g.g.|g.g.|g.g.|g.g."
             ),
             fill = fromAscii(16,
-                KICK     to "X...|....|X...|..x.",
-                SNARE    to "....|X..g|..x.|....",
-                HIGH_TOM to "....|....|...x|....",
-                MID_TOM  to "....|....|....|x...",
-                LOW_TOM  to "....|....|....|.xX.",
-                CHH      to "X.x.|x.x.|....|...."
+                KICK    to "X..x|..x.|..x.|X...",
+                SNARE   to "....|X...|....|....",
+                CHH     to "X.x.|x.x.|X.x.|....",
+                MID_TOM to "....|....|....|..x.",
+                LOW_TOM to "....|....|....|...X"
             )
         ),
         DrumPreset(
