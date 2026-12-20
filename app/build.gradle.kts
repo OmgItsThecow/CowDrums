@@ -30,9 +30,25 @@ android {
             val ks = file("cowdrums-debug.keystore")
             if (ks.exists()) {
                 storeFile = ks
-                storePassword = "android"
-                keyAlias = "cowdrums"
-                keyPassword = "android"
+                storePassword = System.getenv("COWDRUMS_KEYSTORE_PASSWORD") ?: "android"
+                keyAlias = System.getenv("COWDRUMS_KEY_ALIAS") ?: "cowdrums"
+                keyPassword = System.getenv("COWDRUMS_KEY_PASSWORD") ?: "android"
+            }
+        }
+        create("release") {
+            val envPath = System.getenv("COWDRUMS_KEYSTORE_PATH")
+            val envKs = envPath?.takeIf { it.isNotBlank() }?.let { file(it) }
+            val fallbackKs = file("cowdrums-debug.keystore")
+            val ks = when {
+                envKs != null && envKs.exists() -> envKs
+                fallbackKs.exists() -> fallbackKs
+                else -> null
+            }
+            if (ks != null) {
+                storeFile = ks
+                storePassword = System.getenv("COWDRUMS_KEYSTORE_PASSWORD") ?: "android"
+                keyAlias = System.getenv("COWDRUMS_KEY_ALIAS") ?: "cowdrums"
+                keyPassword = System.getenv("COWDRUMS_KEY_PASSWORD") ?: "android"
             }
         }
     }
@@ -45,7 +61,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
         debug {
             signingConfig = signingConfigs.getByName("debug")

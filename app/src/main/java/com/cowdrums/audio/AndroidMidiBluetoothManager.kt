@@ -188,21 +188,25 @@ class AndroidMidiBluetoothManager(
                 val lower = name.lowercase()
                 val likelyMidi = hasMidiUuid || MIDI_NAME_KEYWORDS.any { lower.contains(it) }
 
-                val existing = discoveredBle[addr]
-                discoveredBle[addr] = DiscoveredBle(
-                    device = dev,
-                    name = name,
-                    rssi = result.rssi,
-                    isLikelyMidi = likelyMidi || (existing?.isLikelyMidi == true),
-                    hasMidiUuid = hasMidiUuid || (existing?.hasMidiUuid == true),
-                    isBonded = existing?.isBonded ?: false
-                )
-                publishBleDiscovered()
+                mainHandler.post {
+                    val existing = discoveredBle[addr]
+                    discoveredBle[addr] = DiscoveredBle(
+                        device = dev,
+                        name = name,
+                        rssi = result.rssi,
+                        isLikelyMidi = likelyMidi || (existing?.isLikelyMidi == true),
+                        hasMidiUuid = hasMidiUuid || (existing?.hasMidiUuid == true),
+                        isBonded = existing?.isBonded ?: false
+                    )
+                    publishBleDiscovered()
+                }
             }
 
             override fun onScanFailed(errorCode: Int) {
-                onScanningChanged(false)
-                onStatus("Bluetooth scan failed (code $errorCode). Ensure Bluetooth & Location are on.")
+                mainHandler.post {
+                    onScanningChanged(false)
+                    onStatus("Bluetooth scan failed (code $errorCode). Ensure Bluetooth & Location are on.")
+                }
             }
         }
 

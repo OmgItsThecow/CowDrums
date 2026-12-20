@@ -267,6 +267,12 @@ class DrumAudioEngine(
                 val isPlay = playing.get()
                 val snap = sequencerState.get()
                 val degrade = lowRamDegradationEnabled
+                val rawFx = mixerEffectsState.get()
+                val fx = if (degrade && (rawFx.reverbMix > 0f || rawFx.delayMix > 0f)) {
+                    rawFx.copy(reverbMix = 0f, delayMix = 0f)
+                } else {
+                    rawFx
+                }
 
                 // Drain manual pad and bass triggers immediately at buffer start
                 while (true) {
@@ -412,12 +418,6 @@ class DrumAudioEngine(
                     }
 
                     // Master Mixer FX Rack + protective soft-clipper
-                    val rawFx = mixerEffectsState.get()
-                    val fx = if (degrade && (rawFx.reverbMix > 0f || rawFx.delayMix > 0f)) {
-                        rawFx.copy(reverbMix = 0f, delayMix = 0f)
-                    } else {
-                        rawFx
-                    }
                     fxProcessor.processSample(outL, outR, fx, snap?.bpm ?: 120)
                     val softL = tanh(fxProcessor.outL.toDouble()).toFloat()
                     val softR = tanh(fxProcessor.outR.toDouble()).toFloat()

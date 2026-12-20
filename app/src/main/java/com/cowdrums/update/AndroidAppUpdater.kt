@@ -149,11 +149,13 @@ object AndroidAppUpdater {
         onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit
     ): Result<File> = runCatching {
         val urlStr = info.downloadUrl ?: error("No APK asset found in release ${info.tagName}")
-        val fileName = info.assetName ?: "CowDrums-${info.version}.apk"
+        val rawName = info.assetName ?: "CowDrums-${info.version}.apk"
+        val fileName = File(rawName).name.ifBlank { "CowDrums-${info.version}.apk" }
         val outDir = File(context.cacheDir, "updates").apply { mkdirs() }
-        // Clean older cached APKs
+        // Clean older cached APKs and stale partial downloads
         outDir.listFiles()?.forEach { if (it.name != fileName) it.delete() }
         val outFile = File(outDir, fileName)
+        val tmpFile = File(outDir, "$fileName.part")
 
         var currentUrl = urlStr
         var redirects = 0
@@ -182,9 +184,9 @@ object AndroidAppUpdater {
             }
             val total = conn.contentLengthLong.takeIf { it > 0 } ?: info.assetSizeBytes
             conn.inputStream.use { input ->
-                FileOutputStream(outFile).use { output ->
+                var downloaded = 0L
+                FileOutputStream(tmpFile).use { output ->
                     val buf = ByteArray(16 * 1024)
-                    var downloaded = 0L
                     var lastReport = 0L
                     while (true) {
                         val read = input.read(buf)
@@ -197,6 +199,15 @@ object AndroidAppUpdater {
                             onProgress(downloaded, total)
                         }
                     }
+                }
+                if (total > 0L && downloaded != total) {
+                    tmpFile.delete()
+                    error("Incomplete download ($downloaded / $total bytes)")
+                }
+                if (outFile.exists()) outFile.delete()
+                if (!tmpFile.renameTo(outFile)) {
+                    tmpFile.copyTo(outFile, overwrite = true)
+                    tmpFile.delete()
                 }
             }
             outFile
