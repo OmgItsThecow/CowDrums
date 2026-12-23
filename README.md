@@ -1,3 +1,5 @@
+[English](README.md) | [Español](README.es.md)
+
 # CowDrums — Android SoundFont Drum Machine
 
 A native Android drum machine (**Kotlin + Jetpack Compose**) inspired by **SF Drum Machine**, featuring **51 ready-to-play drum presets** (153 distinct patterns across 10 genres), **8 built-in studio drum kits**, expressive bass playback, **BLE/USB MIDI support**, and **custom SoundFont 2 (`.sf2`) loading**.
