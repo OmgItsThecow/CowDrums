@@ -79,49 +79,87 @@ object BuiltInKitSynthesizer {
 
         val startFreq = when (kit) {
             BuiltInKit.TR_808 -> 145.0
+            BuiltInKit.TRAP_808 -> 135.0
             BuiltInKit.TR_909 -> 220.0
+            BuiltInKit.TECHNO_PSY -> 250.0
             BuiltInKit.ROCK_METAL -> 260.0
+            BuiltInKit.MODERN_METAL -> 285.0
             BuiltInKit.JAZZ_BRUSH, BuiltInKit.BRUSH -> 150.0
             BuiltInKit.ELECTRONIC -> 210.0
-            BuiltInKit.LATIN -> 160.0
-            BuiltInKit.LOFI -> 155.0
+            BuiltInKit.SYNTHWAVE_80S, BuiltInKit.LINN_SYNTHWAVE -> 175.0
+            BuiltInKit.LATIN, BuiltInKit.AFRO_LATIN -> 160.0
+            BuiltInKit.LOFI, BuiltInKit.BOOM_BAP -> 155.0
+            BuiltInKit.INDIE_GARAGE -> 168.0
+            BuiltInKit.REGGAE_DUB -> 140.0
+            BuiltInKit.VINTAGE_FUNK -> 162.0
             else -> 185.0
         }
         val endFreq = when (kit) {
             BuiltInKit.TR_808 -> 41.0
+            BuiltInKit.TRAP_808 -> 38.0
             BuiltInKit.TR_909 -> 49.0
+            BuiltInKit.TECHNO_PSY -> 46.0
             BuiltInKit.ROCK_METAL -> 54.0
+            BuiltInKit.MODERN_METAL -> 58.0
             BuiltInKit.JAZZ_BRUSH, BuiltInKit.BRUSH -> 64.0
             BuiltInKit.ELECTRONIC -> 44.0
-            BuiltInKit.LATIN -> 58.0
-            BuiltInKit.LOFI -> 50.0
+            BuiltInKit.SYNTHWAVE_80S, BuiltInKit.LINN_SYNTHWAVE -> 48.0
+            BuiltInKit.LATIN, BuiltInKit.AFRO_LATIN -> 58.0
+            BuiltInKit.LOFI, BuiltInKit.BOOM_BAP -> 50.0
+            BuiltInKit.INDIE_GARAGE -> 56.0
+            BuiltInKit.REGGAE_DUB -> 43.0
+            BuiltInKit.VINTAGE_FUNK -> 60.0
             else -> 52.0
         }
         val pitchDecay = when (kit) {
             BuiltInKit.TR_808 -> 24.0
+            BuiltInKit.TRAP_808 -> 20.0
             BuiltInKit.TR_909 -> 42.0
+            BuiltInKit.TECHNO_PSY -> 48.0
             BuiltInKit.ROCK_METAL -> 55.0
+            BuiltInKit.MODERN_METAL -> 64.0
+            BuiltInKit.SYNTHWAVE_80S, BuiltInKit.LINN_SYNTHWAVE -> 34.0
+            BuiltInKit.BOOM_BAP -> 32.0
+            BuiltInKit.REGGAE_DUB -> 26.0
+            BuiltInKit.INDIE_GARAGE, BuiltInKit.VINTAGE_FUNK -> 44.0
             else -> 38.0
         }
         val ampDecay = when (kit) {
             BuiltInKit.TR_808 -> 4.2
+            BuiltInKit.TRAP_808 -> 3.6
+            BuiltInKit.REGGAE_DUB -> 6.0
+            BuiltInKit.TECHNO_PSY -> 7.2
+            BuiltInKit.SYNTHWAVE_80S, BuiltInKit.LINN_SYNTHWAVE -> 8.0
+            BuiltInKit.BOOM_BAP -> 10.5
+            BuiltInKit.INDIE_GARAGE, BuiltInKit.VINTAGE_FUNK -> 12.5
+            BuiltInKit.MODERN_METAL -> 11.0
             BuiltInKit.JAZZ_BRUSH -> 14.0
             BuiltInKit.ELECTRONIC -> 6.8
             else -> 9.5
         }
         val clickAmount = when (kit) {
+            BuiltInKit.MODERN_METAL -> 0.72
             BuiltInKit.ROCK_METAL -> 0.55
+            BuiltInKit.TECHNO_PSY -> 0.48
             BuiltInKit.TR_909 -> 0.42
+            BuiltInKit.SYNTHWAVE_80S, BuiltInKit.LINN_SYNTHWAVE -> 0.36
             BuiltInKit.ACOUSTIC -> 0.30
-            BuiltInKit.TR_808 -> 0.14
+            BuiltInKit.INDIE_GARAGE, BuiltInKit.BOOM_BAP, BuiltInKit.VINTAGE_FUNK -> 0.25
+            BuiltInKit.TR_808, BuiltInKit.TRAP_808 -> 0.14
+            BuiltInKit.REGGAE_DUB -> 0.12
             BuiltInKit.JAZZ_BRUSH -> 0.18
             else -> 0.28
         }
         val drive = when (kit) {
-            BuiltInKit.TR_808 -> 1.8
-            BuiltInKit.TR_909 -> 2.1
+            BuiltInKit.MODERN_METAL -> 2.6
+            BuiltInKit.TRAP_808 -> 2.4
             BuiltInKit.ROCK_METAL -> 2.3
+            BuiltInKit.TECHNO_PSY -> 2.2
+            BuiltInKit.TR_909 -> 2.1
             BuiltInKit.ELECTRONIC -> 2.0
+            BuiltInKit.TR_808, BuiltInKit.BOOM_BAP -> 1.8
+            BuiltInKit.SYNTHWAVE_80S, BuiltInKit.LINN_SYNTHWAVE -> 1.75
+            BuiltInKit.INDIE_GARAGE, BuiltInKit.VINTAGE_FUNK -> 1.65
             else -> 1.5
         }
 
@@ -141,22 +179,35 @@ object BuiltInKitSynthesizer {
     }
 
     private fun synthSnare(kit: BuiltInKit): FloatArray {
-        val dur = if (kit == BuiltInKit.JAZZ_BRUSH) 0.32 else 0.28
+        val dur = when (kit) {
+            BuiltInKit.JAZZ_BRUSH -> 0.32
+            BuiltInKit.SYNTHWAVE_80S, BuiltInKit.LINN_SYNTHWAVE -> 0.36
+            else -> 0.28
+        }
         val n = (SAMPLE_RATE * dur).toInt()
         val out = FloatArray(n)
         val rng = Random(2002 + kit.ordinal)
 
         val toneFreq = when (kit) {
-            BuiltInKit.TR_808 -> 180.0
-            BuiltInKit.TR_909 -> 195.0
+            BuiltInKit.TR_808, BuiltInKit.TRAP_808 -> 180.0
+            BuiltInKit.TR_909, BuiltInKit.TECHNO_PSY -> 195.0
             BuiltInKit.ROCK_METAL -> 215.0
+            BuiltInKit.MODERN_METAL -> 245.0
+            BuiltInKit.REGGAE_DUB -> 260.0
             BuiltInKit.JAZZ_BRUSH -> 230.0
-            BuiltInKit.LOFI -> 175.0
+            BuiltInKit.SYNTHWAVE_80S, BuiltInKit.LINN_SYNTHWAVE -> 165.0
+            BuiltInKit.VINTAGE_FUNK -> 208.0
+            BuiltInKit.INDIE_GARAGE -> 188.0
+            BuiltInKit.LOFI, BuiltInKit.BOOM_BAP -> 172.0
             else -> 190.0
         }
         val noiseDecay = when (kit) {
-            BuiltInKit.TR_808 -> 16.0
+            BuiltInKit.TR_808, BuiltInKit.TRAP_808 -> 16.0
+            BuiltInKit.SYNTHWAVE_80S, BuiltInKit.LINN_SYNTHWAVE -> 8.5
             BuiltInKit.ROCK_METAL -> 12.0
+            BuiltInKit.MODERN_METAL -> 15.0
+            BuiltInKit.VINTAGE_FUNK, BuiltInKit.INDIE_GARAGE -> 17.5
+            BuiltInKit.BOOM_BAP -> 18.0
             BuiltInKit.JAZZ_BRUSH -> 9.0
             else -> 14.5
         }
