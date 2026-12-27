@@ -359,24 +359,25 @@ internal object PresetLibraryPart3 {
             name = "Traditional 60s Ska",
             genre = DrumGenre.REGGAE_SKA,
             bpm = 122,
-            swing = 0.45f,
+            timeSignature = TimeSignature.SIX_EIGHT,
+            swing = 0f,
             recommendedKit = BuiltInKit.REGGAE_DUB,
-            description = "Classic Skatalites swung off-beat hi-hat & rimshot on 2 & 4",
-            mainA = fromAscii(16,
-                KICK  to "....|X...|....|X...",
-                RIM   to "....|X...|....|X...",
-                CHH   to "....|X...|....|X...",
-                RIDE  to "x..x|X..x|x..x|X..x"
+            description = "Classic Skatalites triplet-swung off-beat ride & rimshot on 2 & 4",
+            mainA = fromAscii(12,
+                KICK  to "...|X..|...|X..",
+                RIM   to "...|X..|...|X..",
+                CHH   to "...|X..|...|X..",
+                RIDE  to "x.x|X.x|x.x|X.x"
             ),
-            varB = fromAscii(16,
-                KICK  to "g...|X...|g...|X...",
-                SNARE to "....|X..g|....|X..g",
-                CHH   to "..x.|X..x|..x.|X..x"
+            varB = fromAscii(12,
+                KICK  to "g..|X..|g..|X..",
+                SNARE to "...|X.g|...|X.g",
+                CHH   to "..x|X.x|..x|X.x"
             ),
-            fill = fromAscii(16,
-                KICK  to "....|X...|....|....",
-                SNARE to "....|X..x|x..x|X.X.",
-                LOW_TOM to "....|....|....|...X"
+            fill = fromAscii(12,
+                KICK  to "...|X..|...|...",
+                SNARE to "...|X.x|x.x|X.X",
+                LOW_TOM to "...|...|...|..X"
             )
         ),
         DrumPreset(
