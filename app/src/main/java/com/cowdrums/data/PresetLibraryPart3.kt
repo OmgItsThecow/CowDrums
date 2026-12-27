@@ -573,8 +573,10 @@ internal object PresetLibraryPart3 {
             description = "Relentless rolling 16th-note psytrance drive with crisp off-beat hats",
             mainA = fromAscii(16,
                 KICK  to "X...|X...|X...|X...",
-                CHH   to ".x.x|.x.x|.x.x|.x.x",
-                OHH   to "..X.|..X.|..X.|..X."
+                SNARE to "....|X...|....|X...",
+                CHH   to "gx.x|gx.x|gx.x|gx.x",
+                OHH   to "..X.|..X.|..X.|..X.",
+                PERC  to "....|...x|....|...g"
             ),
             varB = fromAscii(16,
                 KICK  to "X...|X...|X...|X...",
@@ -621,24 +623,29 @@ internal object PresetLibraryPart3 {
             genre = DrumGenre.EDM,
             bpm = 136,
             recommendedKit = BuiltInKit.TECHNO_PSY,
-            description = "Groovy 136 BPM prog-psy with rolling 16th hats & percussive accents",
+            description = "Groovy 136 BPM prog-psy with rolling 16th hats & syncopated percussion",
             mainA = fromAscii(16,
                 KICK  to "X...|X...|X...|X...",
                 CLAP  to "....|X...|....|X...",
-                CHH   to "x...|x...|x...|x...",
+                CHH   to "gx.x|gx.x|gx.x|gx.x",
                 OHH   to "..X.|..X.|..X.|..X.",
-                LOW_TOM to "...x|....|...x|...."
+                LOW_TOM to "...x|....|...g|..x.",
+                PERC  to "....|.g..|..x.|...x"
             ),
             varB = fromAscii(16,
                 KICK  to "X...|X...|X...|X...",
-                CLAP  to "....|X...|....|X...",
-                CHH   to ".x.x|.x.x|.x.x|.x.x",
+                SNARE to "....|X...|....|X...",
+                CLAP  to "....|x...|....|x...",
+                CHH   to "xx.x|xx.x|xx.x|xx.x",
                 OHH   to "..X.|..X.|..X.|..X.",
-                PERC  to "..x.|....|..x.|...."
+                RIM   to "...g|..x.|...g|....",
+                PERC  to ".x..|...x|.x.g|..x."
             ),
             fill = fromAscii(16,
                 KICK  to "X...|X...|....|....",
-                SNARE to "....|....|x.xx|XXXX"
+                LOW_TOM to "....|....|xx..|....",
+                SNARE to "....|....|..xx|XXXX",
+                CLAP  to "....|X...|....|X..."
             )
         ),
         DrumPreset(
@@ -647,12 +654,13 @@ internal object PresetLibraryPart3 {
             genre = DrumGenre.EDM,
             bpm = 130,
             recommendedKit = BuiltInKit.TECHNO_PSY,
-            description = "Hypnotic Anjunabeats / progressive trance pulse with airy 16th hats",
+            description = "Hypnotic 130 BPM progressive trance pulse with airy rolling 16th hats",
             mainA = fromAscii(16,
                 KICK  to "X...|X...|X...|X...",
                 CLAP  to "....|X...|....|X...",
-                CHH   to "g..x|g..x|g..x|g..x",
-                OHH   to "..X.|..X.|..X.|..X."
+                CHH   to "gx.g|gx.x|gx.g|gx.x",
+                OHH   to "..x.|..x.|..x.|..x.",
+                RIM   to "...g|....|...g|...."
             ),
             varB = fromAscii(16,
                 KICK  to "X...|X...|X...|X...",
@@ -660,11 +668,13 @@ internal object PresetLibraryPart3 {
                 CRASH to "X...|....|....|....",
                 RIDE  to "..x.|..x.|..x.|..x.",
                 CHH   to "xx.x|xx.x|xx.x|xx.x",
-                OHH   to "..X.|..X.|..X.|..X."
+                OHH   to "..x.|..x.|..x.|..x.",
+                PERC  to "....|...g|..g.|...x"
             ),
             fill = fromAscii(16,
                 KICK  to "X...|X...|X...|....",
-                SNARE to "....|....|..xx|XXXX"
+                CLAP  to "....|X...|....|X...",
+                SNARE to "....|....|..xx|xXXX"
             )
         ),
         DrumPreset(

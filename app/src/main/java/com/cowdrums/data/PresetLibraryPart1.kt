@@ -671,6 +671,7 @@ internal object PresetLibraryPart1 {
             name = "Dubstep Half-Time",
             genre = DrumGenre.EDM,
             bpm = 140,
+            swing = 0.22f,
             recommendedKit = BuiltInKit.TRAP_808,
             description = "Massive beat-3 snare drop with shuffled hats",
             mainA = fromAscii(16,
