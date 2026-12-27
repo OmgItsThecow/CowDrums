@@ -5,6 +5,7 @@ import com.cowdrums.model.DrumGenre
 import com.cowdrums.model.DrumInstrument.*
 import com.cowdrums.model.DrumPreset
 import com.cowdrums.model.StepPattern.Companion.fromAscii
+import com.cowdrums.model.TimeSignature
 
 /**
  * 28 additional ready-to-play drum presets covering:
