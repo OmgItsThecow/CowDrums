@@ -492,17 +492,16 @@ object BuiltInKitSynthesizer {
     private fun applyLoFiFlavor(samples: FloatArray): FloatArray {
         val out = FloatArray(samples.size)
         var lp = 0f
-        var hold = 0f
-        val crushSteps = 28f // ~5-6 bit warmth
+        var lp2 = 0f
+        val crushSteps = 512f // subtle 10-12 bit MPC/SP-404 warmth without harsh digital fuzz
         for (i in samples.indices) {
-            if (i % 2 == 0) {
-                hold = samples[i]
-            }
-            val crushed = floor(hold * crushSteps + 0.5f) / crushSteps
-            lp += 0.38f * (crushed - lp)
-            out[i] = lp
+            val crushed = floor(samples[i] * crushSteps + 0.5f) / crushSteps
+            // Gentle 2-pole tape low-pass rolloff for dusty, smooth lo-fi character
+            lp += 0.26f * (crushed - lp)
+            lp2 += 0.34f * (lp - lp2)
+            out[i] = lp2
         }
-        return normalizePeak(out, 0.90f)
+        return normalizePeak(out, 0.88f)
     }
 
     private fun normalizePeak(samples: FloatArray, targetPeak: Float): FloatArray {

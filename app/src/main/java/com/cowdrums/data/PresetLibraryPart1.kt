@@ -489,25 +489,26 @@ internal object PresetLibraryPart1 {
             name = "Lo-Fi Study Beats",
             genre = DrumGenre.HIP_HOP,
             bpm = 80,
-            swing = 0.35f,
+            swing = 0.24f,
             recommendedKit = BuiltInKit.LOFI,
-            description = "Chill late-night swung beat with soft rim & shaker",
+            description = "Warm late-night swung beat with soft snare, rim & dusty hats",
             mainA = fromAscii(16,
-                KICK  to "X...|....|..X.|....",
-                RIM   to "....|X...|....|X...",
-                CHH   to "x.g.|x.g.|x.g.|x.g.",
-                PERC  to "..g.|..g.|..g.|..g."
-            ),
-            varB = fromAscii(16,
-                KICK  to "X...|..g.|..X.|.x..",
+                KICK  to "X...|....|..X.|...g",
                 SNARE to "....|x...|....|x...",
                 RIM   to "....|X...|....|X...",
                 CHH   to "x.g.|x.g.|x.g.|x.g."
             ),
+            varB = fromAscii(16,
+                KICK  to "X...|..g.|..X.|...g",
+                SNARE to "....|X...|....|X...",
+                RIM   to "....|x...|....|x...",
+                CHH   to "x.g.|x.g.|x.g.|x.g.",
+                PERC  to "...g|...g|...g|...g"
+            ),
             fill = fromAscii(16,
                 KICK  to "X...|....|....|....",
-                RIM   to "....|X...|..g.|x.x.",
-                SNARE to "....|....|....|...X"
+                RIM   to "....|X...|..g.|x.g.",
+                SNARE to "....|....|....|..xX"
             )
         ),
         DrumPreset(
