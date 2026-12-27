@@ -297,6 +297,7 @@ object BuiltInKitSynthesizer {
     private fun synthHiHat(kit: BuiltInKit, open: Boolean): FloatArray {
         val dur = when {
             open && kit == BuiltInKit.TR_808 -> 0.52
+            open && (kit == BuiltInKit.TECHNO_PSY || kit == BuiltInKit.TR_909) -> 0.32
             open -> 0.42
             kit == BuiltInKit.TR_808 -> 0.065
             else -> 0.075
@@ -308,14 +309,26 @@ object BuiltInKitSynthesizer {
         // Classic Roland 6-oscillator inharmonic metallic cluster
         val ratios = doubleArrayOf(205.3, 304.4, 369.6, 522.7, 540.0, 800.0)
         val decay = if (open) {
-            if (kit == BuiltInKit.TR_808) 7.5 else 9.0
+            when (kit) {
+                BuiltInKit.TR_808 -> 7.5
+                BuiltInKit.TECHNO_PSY -> 11.5
+                BuiltInKit.TR_909 -> 10.5
+                else -> 9.0
+            }
         } else {
-            if (kit == BuiltInKit.TR_808) 58.0 else 52.0
+            when (kit) {
+                BuiltInKit.TR_808 -> 58.0
+                BuiltInKit.TECHNO_PSY, BuiltInKit.TR_909 -> 62.0
+                else -> 52.0
+            }
         }
         val metallicWeight = when (kit) {
-            BuiltInKit.TR_808, BuiltInKit.TR_909, BuiltInKit.ELECTRONIC -> 0.65
+            BuiltInKit.TR_808, BuiltInKit.TR_909, BuiltInKit.TECHNO_PSY, BuiltInKit.ELECTRONIC -> 0.58
             else -> 0.38
         }
+        val isCrispTechno = kit == BuiltInKit.TECHNO_PSY || kit == BuiltInKit.TR_909
+        val hpCoeff1 = if (isCrispTechno) 0.94 else 0.90
+        val hpCoeff2 = if (isCrispTechno) 0.92 else 0.88
 
         var hp1 = 0.0
         var prev1 = 0.0
@@ -332,14 +345,14 @@ object BuiltInKitSynthesizer {
             val noise = rng.nextDouble() * 2.0 - 1.0
             val raw = metal * metallicWeight + noise * (1.0 - metallicWeight)
 
-            // 2-stage high-pass to make it crisp & airy
-            hp1 = 0.90 * (hp1 + raw - prev1)
+            // 2-stage high-pass to remove low-mid buzz and keep hats crisp & airy
+            hp1 = hpCoeff1 * (hp1 + raw - prev1)
             prev1 = raw
-            hp2 = 0.88 * (hp2 + hp1 - prev2)
+            hp2 = hpCoeff2 * (hp2 + hp1 - prev2)
             prev2 = hp1
 
             val env = exp(-t * decay)
-            out[i] = tanh(hp2 * env * 1.8).toFloat()
+            out[i] = tanh(hp2 * env * if (isCrispTechno) 2.0 else 1.8).toFloat()
         }
         return out
     }
@@ -366,19 +379,36 @@ object BuiltInKitSynthesizer {
     }
 
     private fun synthCymbal(kit: BuiltInKit, ride: Boolean): FloatArray {
-        val dur = if (ride) 0.75 else 1.15
+        val isTechno909 = kit == BuiltInKit.TECHNO_PSY || kit == BuiltInKit.TR_909
+        val dur = when {
+            ride && isTechno909 -> 0.48
+            ride -> 0.75
+            else -> 1.15
+        }
         val n = (SAMPLE_RATE * dur).toInt()
         val out = FloatArray(n)
         val rng = Random((if (ride) 7100 else 7000) + kit.ordinal)
 
         val freqs = if (ride) {
-            doubleArrayOf(312.0, 487.0, 651.0, 912.0, 1340.0, 2240.0)
+            if (isTechno909) {
+                doubleArrayOf(512.0, 748.0, 1094.0, 1620.0, 2380.0, 3420.0)
+            } else {
+                doubleArrayOf(312.0, 487.0, 651.0, 912.0, 1340.0, 2240.0)
+            }
         } else {
             doubleArrayOf(240.0, 355.0, 498.0, 712.0, 1085.0, 1620.0)
         }
-        val decay = if (ride) 4.8 else 3.1
+        val decay = when {
+            ride && isTechno909 -> 7.8
+            ride -> 4.8
+            isTechno909 -> 3.9
+            else -> 3.1
+        }
+        val hpCoeff = if (isTechno909) 0.93 else 0.87
         var hp = 0.0
         var prev = 0.0
+        var hp2 = 0.0
+        var prev2 = 0.0
         for (i in 0 until n) {
             val t = i.toDouble() / SAMPLE_RATE
             var metal = 0.0
@@ -387,14 +417,29 @@ object BuiltInKitSynthesizer {
             }
             metal /= freqs.size
             val noise = rng.nextDouble() * 2.0 - 1.0
-            val mix = if (ride) (metal * 0.58 + noise * 0.42) else (metal * 0.35 + noise * 0.65)
-            hp = 0.87 * (hp + mix - prev)
+            val mix = when {
+                ride && isTechno909 -> metal * 0.34 + noise * 0.66
+                ride -> metal * 0.58 + noise * 0.42
+                else -> metal * 0.35 + noise * 0.65
+            }
+            hp = hpCoeff * (hp + mix - prev)
             prev = mix
+            val filtered = if (isTechno909) {
+                hp2 = 0.91 * (hp2 + hp - prev2)
+                prev2 = hp
+                hp2
+            } else {
+                hp
+            }
 
-            val ping = if (ride) sin(2.0 * PI * 2850.0 * t) * exp(-t * 36.0) * 0.45 else 0.0
+            val ping = if (ride) {
+                val pingFreq = if (isTechno909) 4200.0 else 2850.0
+                val pingAmp = if (isTechno909) 0.28 else 0.45
+                sin(2.0 * PI * pingFreq * t) * exp(-t * 42.0) * pingAmp
+            } else 0.0
             val attack = 1.0 - exp(-t * 240.0)
             val env = attack * exp(-t * decay)
-            out[i] = tanh((hp * env + ping) * 1.25).toFloat()
+            out[i] = tanh((filtered * env + ping) * if (isTechno909) 1.55 else 1.25).toFloat()
         }
         return out
     }

@@ -623,22 +623,23 @@ internal object PresetLibraryPart1 {
             genre = DrumGenre.EDM,
             bpm = 134,
             recommendedKit = BuiltInKit.TECHNO_PSY,
-            description = "Relentless warehouse 909 rumble & sizzling 16th ride",
+            description = "Relentless warehouse 909 kick, crisp offbeat hats & driving ride",
             mainA = fromAscii(16,
                 KICK  to "X...|X...|X...|X...",
-                CHH   to "x..x|x..x|x..x|x..x",
-                OHH   to "..X.|..X.|..X.|..X.",
-                RIDE  to "..x.|..x.|..x.|..x."
+                CHH   to ".x.x|.x.x|.x.x|.x.x",
+                OHH   to "..X.|..X.|..X.|..X."
             ),
             varB = fromAscii(16,
                 KICK  to "X...|X...|X...|X..x",
                 CLAP  to "....|X...|....|X...",
+                CHH   to ".x.x|.x.x|.x.x|.x.x",
                 OHH   to "..X.|..X.|..X.|..X.",
-                RIDE  to "x.X.|x.X.|x.X.|x.X."
+                RIDE  to "x.x.|x.x.|x.x.|x.x."
             ),
             fill = fromAscii(16,
                 KICK  to "X...|X...|X.X.|XXXX",
-                SNARE to "....|....|..X.|..XX"
+                SNARE to "....|....|..X.|..XX",
+                CLAP  to "....|X...|....|X..."
             )
         ),
         DrumPreset(
