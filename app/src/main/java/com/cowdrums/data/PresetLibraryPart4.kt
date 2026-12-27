@@ -108,10 +108,11 @@ internal object PresetLibraryPart4 {
             recommendedKit = BuiltInKit.INDIE_GARAGE,
             description = "Two Door Cinema Club / Foster the People snappy upbeat indie pulse",
             mainA = fromAscii(16,
-                KICK  to "X...|X...|X...|X...",
-                SNARE to "....|X...|....|X...",
-                CHH   to "x...|x...|x...|x...",
-                OHH   to "..X.|..X.|..X.|..X."
+                KICK  to "X...|X..x|X...|X.x.",
+                SNARE to "....|X...|..g.|X...",
+                CLAP  to "....|x...|....|x...",
+                CHH   to "X.xx|X.x.|X.xx|X...",
+                OHH   to "....|....|....|..X."
             ),
             varB = fromAscii(16,
                 KICK  to "X...|X..x|X...|X...",
