@@ -240,7 +240,7 @@ internal object PresetLibraryPart2 {
                 KICK  to "....|....|X...|..x.",
                 RIM   to "....|..g.|X...|....",
                 SNARE to "....|....|x...|....",
-                CHH   to "x.x.|X.xx|x.x.|X.x.",
+                CHH   to "x.x.|X.xx|x...|X.x.",
                 OHH   to "....|....|..x.|...."
             ),
             fill = fromAscii(16,
@@ -586,7 +586,7 @@ internal object PresetLibraryPart2 {
                 KICK  to "X..x|..x.|...x|....",
                 SNARE to "....|x...|....|x...",
                 CLAP  to "....|X...|....|X...",
-                CHH   to "x.xx|x.x.|x.xx|x.x.",
+                CHH   to "x.xx|x.x.|x.xx|x...",
                 OHH   to "....|....|....|..x."
             ),
             fill = fromAscii(16,

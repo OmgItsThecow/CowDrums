@@ -180,7 +180,7 @@ internal object PresetLibraryPart3 {
             mainA = fromAscii(16,
                 KICK  to "X...|X...|X...|X...",
                 SNARE to "....|X...|....|X...",
-                CHH   to "x.x.|x.x.|x.x.|x.x.",
+                CHH   to "x.x.|x...|x.x.|x...",
                 OHH   to "....|..x.|....|..x."
             ),
             varB = fromAscii(16,
@@ -212,7 +212,7 @@ internal object PresetLibraryPart3 {
                 KICK  to "X...|X...|X...|X...",
                 SNARE to "....|X...|....|X...",
                 CLAP  to "....|X...|....|X...",
-                CHH   to "x.xx|x.xx|x.xx|x.xx",
+                CHH   to "x..x|x..x|x..x|x..x",
                 OHH   to "..x.|..x.|..x.|..x."
             ),
             fill = fromAscii(16,
@@ -292,7 +292,7 @@ internal object PresetLibraryPart3 {
                 KICK  to "X...|X...|X...|X..x",
                 RIM   to "....|..g.|X...|....",
                 SNARE to "....|....|x...|....",
-                CHH   to "x.xx|X.x.|x.xx|X.x.",
+                CHH   to "x.xx|X.x.|x..x|X.x.",
                 OHH   to "....|....|..x.|...."
             ),
             fill = fromAscii(16,
@@ -527,7 +527,7 @@ internal object PresetLibraryPart3 {
                 KICK  to "X..x|..x.|X..x|....",
                 SNARE to "....|X...|....|X.xx",
                 CLAP  to "....|X...|....|X...",
-                CHH   to "xxxx|xxxx|xxxx|xxxx",
+                CHH   to "xxxx|xx.x|xxxx|xx.x",
                 OHH   to "....|..x.|....|..x."
             ),
             fill = fromAscii(16,
@@ -572,14 +572,14 @@ internal object PresetLibraryPart3 {
             description = "Relentless rolling 16th-note psytrance drive with crisp off-beat hats",
             mainA = fromAscii(16,
                 KICK  to "X...|X...|X...|X...",
-                CHH   to ".xxx|.xxx|.xxx|.xxx",
+                CHH   to ".x.x|.x.x|.x.x|.x.x",
                 OHH   to "..X.|..X.|..X.|..X."
             ),
             varB = fromAscii(16,
                 KICK  to "X...|X...|X...|X...",
                 SNARE to "....|X...|....|X...",
                 CLAP  to "....|x...|....|x...",
-                CHH   to ".xxx|.xxx|.xxx|.xxx",
+                CHH   to ".x.x|.x.x|.x.x|.x.x",
                 OHH   to "..X.|..X.|..X.|..X."
             ),
             fill = fromAscii(16,
@@ -605,7 +605,7 @@ internal object PresetLibraryPart3 {
                 KICK  to "X...|X...|X...|X...",
                 CLAP  to "....|X...|....|X...",
                 OHH   to "..X.|..X.|..X.|..X.",
-                CHH   to "xxxx|xxxx|xxxx|xxxx",
+                CHH   to "xx.x|xx.x|xx.x|xx.x",
                 PERC  to ".x.x|..x.|.x.x|..x."
             ),
             fill = fromAscii(16,
@@ -624,14 +624,14 @@ internal object PresetLibraryPart3 {
             mainA = fromAscii(16,
                 KICK  to "X...|X...|X...|X...",
                 CLAP  to "....|X...|....|X...",
-                CHH   to "x.x.|x.x.|x.x.|x.x.",
+                CHH   to "x...|x...|x...|x...",
                 OHH   to "..X.|..X.|..X.|..X.",
                 LOW_TOM to "...x|....|...x|...."
             ),
             varB = fromAscii(16,
                 KICK  to "X...|X...|X...|X...",
                 CLAP  to "....|X...|....|X...",
-                CHH   to ".xxx|.xxx|.xxx|.xxx",
+                CHH   to ".x.x|.x.x|.x.x|.x.x",
                 OHH   to "..X.|..X.|..X.|..X.",
                 PERC  to "..x.|....|..x.|...."
             ),
@@ -650,7 +650,7 @@ internal object PresetLibraryPart3 {
             mainA = fromAscii(16,
                 KICK  to "X...|X...|X...|X...",
                 CLAP  to "....|X...|....|X...",
-                CHH   to "g.xx|g.xx|g.xx|g.xx",
+                CHH   to "g..x|g..x|g..x|g..x",
                 OHH   to "..X.|..X.|..X.|..X."
             ),
             varB = fromAscii(16,
@@ -658,7 +658,7 @@ internal object PresetLibraryPart3 {
                 CLAP  to "....|X...|....|X...",
                 CRASH to "X...|....|....|....",
                 RIDE  to "..x.|..x.|..x.|..x.",
-                CHH   to "xxxx|xxxx|xxxx|xxxx",
+                CHH   to "xx.x|xx.x|xx.x|xx.x",
                 OHH   to "..X.|..X.|..X.|..X."
             ),
             fill = fromAscii(16,
@@ -676,14 +676,14 @@ internal object PresetLibraryPart3 {
             mainA = fromAscii(16,
                 KICK  to "X...|X...|X...|X...",
                 CLAP  to "....|X...|....|X...",
-                CHH   to "x.x.|x.x.|x.x.|x.x.",
+                CHH   to "x...|x...|x...|x...",
                 OHH   to "..X.|..X.|..X.|..X.",
                 RIM   to "...g|....|...g|...."
             ),
             varB = fromAscii(16,
                 KICK  to "X...|X...|X...|X...",
                 CLAP  to "....|X...|....|X...",
-                CHH   to "xxxx|xxxx|xxxx|xxxx",
+                CHH   to "xx.x|xx.x|xx.x|xx.x",
                 OHH   to "..X.|..X.|..X.|..X.",
                 LOW_TOM to "..x.|...x|..x.|...."
             ),
@@ -704,7 +704,7 @@ internal object PresetLibraryPart3 {
                 KICK  to "X...|X...|X...|X...",
                 OHH   to "..X.|..X.|..X.|..X.",
                 RIDE  to "x.X.|x.X.|x.X.|x.X.",
-                CHH   to "x.xx|x.xx|x.xx|x.xx"
+                CHH   to "x..x|x..x|x..x|x..x"
             ),
             varB = fromAscii(16,
                 KICK  to "X...|X...|X...|X..x",
@@ -735,7 +735,7 @@ internal object PresetLibraryPart3 {
             varB = fromAscii(16,
                 KICK  to "X...|X...|X...|X...",
                 CLAP  to "....|X...|....|X...",
-                CHH   to "g.xx|g.xx|g.xx|g.xx",
+                CHH   to "g..x|g.xx|g..x|g.xx",
                 OHH   to "..x.|....|..x.|...."
             ),
             fill = fromAscii(16,
