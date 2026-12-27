@@ -98,22 +98,25 @@ internal object PresetLibraryPart2 {
             name = "Chicago Blues Shuffle",
             genre = DrumGenre.JAZZ,
             bpm = 112,
-            swing = 0.60f,
+            timeSignature = TimeSignature.TWELVE_EIGHT,
+            swing = 0f,
             recommendedKit = BuiltInKit.ACOUSTIC,
-            description = "Classic swung snare shuffle & walking kick",
-            mainA = fromAscii(16,
-                KICK  to "X...|X...|X...|X...",
-                SNARE to "...g|X..g|...g|X..g",
-                RIDE  to "X..x|X..x|X..x|X..x"
+            description = "True 12/8 Chicago blues shuffle with swung snare, ride & 2/4 hat chick",
+            mainA = fromAscii(12,
+                KICK  to "X..|X..|X..|X..",
+                SNARE to "..g|X.g|..g|X.g",
+                RIDE  to "X.x|X.x|X.x|X.x",
+                CHH   to "...|x..|...|x.."
             ),
-            varB = fromAscii(16,
-                KICK  to "X...|X...|X...|X...",
-                SNARE to "g..g|X..g|g..g|X..g",
-                CHH   to "X..x|X..x|X..x|X..x"
+            varB = fromAscii(12,
+                KICK  to "X..|X..|X..|X.x",
+                SNARE to "g.g|X.g|g.g|X.g",
+                CHH   to "X.x|X.x|X.x|X.x"
             ),
-            fill = fromAscii(16,
-                KICK  to "X...|....|....|....",
-                SNARE to "....|X..x|X..x|X.XX"
+            fill = fromAscii(12,
+                KICK  to "X..|...|...|...",
+                SNARE to "...|X.x|X.x|XXX",
+                CRASH to "X..|...|...|..."
             )
         ),
         DrumPreset(
